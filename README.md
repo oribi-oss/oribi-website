@@ -21,7 +21,10 @@ Open the local URL printed by Astro. Run `npm run check` for TypeScript diagnost
 - [Design notes](DESIGN-NOTES.md) document the visual direction. [Screenshots](screenshots/) show the desktop and mobile layouts.
 
 ## Build and deploy
-Set SITE_URL to the intended public HTTPS origin before running `npm run build`. Upload the contents of dist to a root-mounted static host with directory index support. Use `npm run preview` to inspect the production output locally.
+
+The [public website](https://oribi-oss.github.io/oribi-website/) deploys through GitHub Actions on pushes to `main`. The Pages workflow reads the site's origin and project path from GitHub.
+
+For other static hosts, set `SITE_URL` to the public HTTPS origin and set `SITE_BASE` if the site lives under a subpath. Run `npm run build` and publish the contents of `dist` with directory index support. Use `npm run preview` to inspect the build locally.
 
 ## Verify
 Serve dist on port 4322 or set TEST_URL to a local preview. Run `npx playwright-core install chromium` or set CHROMIUM_PATH to an existing Chromium executable. Run `npm test` for browser checks and screenshots.

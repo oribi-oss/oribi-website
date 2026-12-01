@@ -8,6 +8,7 @@ const { gallery=false }=Astro.props;
 {gallery&&<div class="interpret"><h3>{e.problem}</h3><p>{e.interpretation}</p><p><strong>Limitation.</strong> {e.limitation}</p></div>}
 <div class="output"><div class="out-bar"><strong>Output</strong><div class="formats" role="group" aria-label="Output format">{[['summary','Summary'],['markdown','Markdown'],['json','JSON'],['ai','AI context']].map(([id,label],i)=><button aria-pressed={i===0?'true':'false'} data-format={id}>{label}</button>)}</div></div><pre class="generated" tabindex="0" aria-label="Generated output"><code>{e.summary}</code></pre><span class="provenance">Precomputed with Oribi {data.version}</span></div><details class="reproduce" open={gallery}><summary>Reproduce this example</summary><div class="codebox"><button class="copy" data-clipboard={e.code} aria-label="Copy code"></button><Code code={e.code} lang="python" theme="github-dark"/></div></details></article>)}</section>
 <script>
+import { sitePath } from '../paths';
 const select = document.querySelector<HTMLSelectElement>('#dataset')!;
 const figures = [...document.querySelectorAll<HTMLElement>('.fixture')];
 const initial=figures.find(f=>location.hash==='#'+f.id);
@@ -22,7 +23,7 @@ figures.forEach(f=>{
  buttons.forEach(b=>b.addEventListener('click',async()=>{
  const seq=++request;buttons.forEach(other=>other.setAttribute('aria-pressed',String(b===other)));
  if(b.dataset.format==='summary'){code.textContent=summary;return;}
- try {const resp=await fetch('/exports/'+f.id+'-'+b.dataset.format+'.txt');if(!resp.ok)throw new Error();const value=await resp.text();if(request===seq)code.textContent=value;}catch{if(request===seq)code.textContent='Output could not be loaded. Select the format to retry.'}
+ try {const resp=await fetch(sitePath('/exports/'+f.id+'-'+b.dataset.format+'.txt'));if(!resp.ok)throw new Error();const value=await resp.text();if(request===seq)code.textContent=value;}catch{if(request===seq)code.textContent='Output could not be loaded. Select the format to retry.'}
  }));
 });
 </script>
