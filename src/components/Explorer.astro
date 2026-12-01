@@ -1,0 +1,28 @@
+---
+import data from '../data/examples.json';
+import { Code } from 'astro:components';
+const { gallery=false }=Astro.props;
+---
+<section class="explorer shell" id="explorer"><div class="explore-head"><div><p class="kicker"><span class="keyline"></span>Interactive example</p><h2>Dataset explorer</h2></div><label class="dataset-select"><span>Dataset</span><select id="dataset">{data.examples.map(e=><option value={e.id}>{e.title}</option>)}</select></label></div>
+{data.examples.map((e,index)=><article class="fixture" id={e.id} hidden={index>0} aria-label={e.title}><div class="inspect-grid"><div class="input-pane"><h3><span class="table-icon" aria-hidden="true">▦</span> Input DataFrame</h3><div class="table-scroll" tabindex="0" role="region" aria-label={e.title+' input rows'}><table><thead><tr><th scope="col">#</th>{e.columns.map(c=><th scope="col">{c}</th>)}</tr></thead><tbody>{e.rows.map((row,i)=><tr><th scope="row">{i}</th>{row.map(v=><td>{v===null?'NaN':v}</td>)}</tr>)}</tbody></table></div><p class="shape">{e.rows.length} rows × {e.columns.length} columns</p></div><div class="result-pane"><h3><span class="layers-icon" aria-hidden="true">≋</span> Analytical context</h3><dl><div><dt>Likely grain</dt><dd>{e.json.grain.label || 'Undetermined'}</dd></div><div><dt>Candidate keys</dt><dd>{e.json.candidate_keys.map(k=>k.columns.join(' + ')).join(', ') || 'None identified'}</dd></div><div><dt>Column roles</dt><dd>{e.json.columns.map(c=><small>{c.name} · {c.semantic.role}</small>)}</dd></div></dl><details><summary>Inspect supporting evidence</summary><p>{e.json.grain.evidence.map(ev=>ev.statement).join('. ')}</p>{e.json.metrics.map(m=><p><code>{m.sql}</code> — {m.label}</p>)}{e.json.warnings.map(w=><p><strong>{w.title}</strong> {w.message}</p>)}</details></div></div>
+{gallery&&<div class="interpret"><h3>{e.problem}</h3><p>{e.interpretation}</p><p><strong>Limitation.</strong> {e.limitation}</p></div>}
+<div class="output"><div class="out-bar"><strong>Output</strong><div class="formats" role="group" aria-label="Output format">{[['summary','Summary'],['markdown','Markdown'],['json','JSON'],['ai','AI context']].map(([id,label],i)=><button aria-pressed={i===0?'true':'false'} data-format={id}>{label}</button>)}</div></div><pre class="generated" tabindex="0" aria-label="Generated output"><code>{e.summary}</code></pre><span class="provenance">Precomputed with Oribi {data.version}</span></div><details class="reproduce" open={gallery}><summary>Reproduce this example</summary><div class="codebox"><button class="copy" data-clipboard={e.code} aria-label="Copy code"></button><Code code={e.code} lang="python" theme="github-dark"/></div></details></article>)}</section>
+<script>
+const select = document.querySelector<HTMLSelectElement>('#dataset')!;
+const figures = [...document.querySelectorAll<HTMLElement>('.fixture')];
+const initial=figures.find(f=>location.hash==='#'+f.id);
+if(initial)select.value=initial.id;
+function choose(){figures.forEach(f=>f.hidden=f.id!==select.value);}
+choose();select.addEventListener('change',choose);
+figures.forEach(f=>{
+ const buttons=[...f.querySelectorAll<HTMLButtonElement>('[data-format]')];
+ const code=f.querySelector<HTMLElement>('.generated code')!;
+ const summary=code.textContent;
+ let request=0;
+ buttons.forEach(b=>b.addEventListener('click',async()=>{
+ const seq=++request;buttons.forEach(other=>other.setAttribute('aria-pressed',String(b===other)));
+ if(b.dataset.format==='summary'){code.textContent=summary;return;}
+ try {const resp=await fetch('/exports/'+f.id+'-'+b.dataset.format+'.txt');if(!resp.ok)throw new Error();const value=await resp.text();if(request===seq)code.textContent=value;}catch{if(request===seq)code.textContent='Output could not be loaded. Select the format to retry.'}
+ }));
+});
+</script>

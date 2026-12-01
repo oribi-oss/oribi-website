@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+.upstream/
+.venv/
+.qa/
+.qa-review.png
+__pycache__/

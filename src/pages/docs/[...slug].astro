@@ -1,0 +1,75 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import DocCode from '../../components/DocCode.astro';
+import { guides, guideSource, docUrl, headingId, type Guide } from '../../data/documentation';
+import '../../styles/documentation.css';
+export function getStaticPaths() {
+  return guides.map(guide => ({params:{slug: guide.slug || undefined}, props:{guide}}));
+}
+interface Props { guide: Guide }
+const { guide } = Astro.props;
+const index = guides.indexOf(guide) >= 0 ? guides.indexOf(guide) : guides.findIndex(item=>item.slug===guide.slug);
+const groups = [...new Set(guides.map(item => item.group))];
+const searchText = (item: Guide) => [item.title,item.lead,...item.sections.flatMap(section=>[section.title,section.text,section.note,section.code,section.table?.flat().join(' ')])].filter(Boolean).join(' ').toLowerCase();
+---
+<Layout title={guide.title+' · Oribi documentation'} description={guide.lead}>
+  <div class="shell docs-layout">
+    <aside class="docs-sidebar" aria-label="Documentation navigation">
+      <details class="doc-menu" open>
+        <summary>Browse documentation</summary>
+        <div class="doc-menu-content">
+          <div class="docs-brand">Documentation</div>
+          <label class="docs-search">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+            <input type="search" aria-label="Search documentation" placeholder="Search docs" autocomplete="off" />
+          </label>
+          <div role="status" class="docs-search-status"></div>
+          <nav aria-label="Documentation topics">
+            {groups.map(group=><div class="doc-group"><p>{group}</p>{guides.filter(item=>item.group===group).map(item=><a href={docUrl(item)} aria-current={item.slug===guide.slug?'page':undefined} data-search={searchText(item)}>{item.title}</a>)}</div>)}
+            <div class="doc-group"><p>Project</p>{[['Examples','/examples/'],['Contributing','/community/'],['Changelog','/changelog/']].map(([name,url])=><a href={url} data-search={name.toLowerCase()}>{name}</a>)}</div>
+          </nav>
+        </div>
+      </details>
+    </aside>
+    <article class="doc-article">
+      <div class="doc-breadcrumb"><a href="/docs/">Documentation</a><span aria-hidden="true"> / </span>{guide.group}</div>
+      <h1>{guide.title}</h1><p class="doc-lead">{guide.lead}</p>
+      <div class="doc-sections">
+        {guide.sections.map(section=><section aria-labelledby={headingId(section.title)}>
+          <h2 id={headingId(section.title)}><a href={'#'+headingId(section.title)}>{section.title}</a></h2>
+          {section.text&&<p>{section.text}</p>}
+          {section.code&&<>{section.usesQuickstart&&guide.slug!=='quickstart'&&<p class="doc-code-hint">Uses the DataFrame and context from the <a href="/docs/quickstart/#construct-the-dataset">quickstart</a>.</p>}<DocCode code={section.code} language={section.language}/></>}
+          {section.table&&<div class="doc-table-wrap" role="region" aria-label={section.title} tabindex="0"><table><thead><tr>{section.table[0].map(cell=><th scope="col">{cell}</th>)}</tr></thead><tbody>{section.table.slice(1).map(row=><tr>{row.map((cell,i)=>i===0?<th scope="row">{cell}</th>:<td>{cell}</td>)}</tr>)}</tbody></table></div>}
+          {section.note&&<aside class="doc-note"><strong>Usage note</strong><p>{section.note}</p></aside>}
+          {section.links&&<ul class="doc-links">{section.links.map(([name,url])=><li><a href={url}>{name}</a></li>)}</ul>}
+        </section>)}
+      </div>
+      <a class="doc-source" href={guideSource+'/'+guide.source}>View upstream source on GitHub</a>
+      <nav class="doc-sequence" aria-label="Previous and next topics">{index>0&&<a rel="prev" href={docUrl(guides[index-1])}><small>Previous</small>{guides[index-1].title}</a>}{guides.length - 1 > index&&<a rel="next" href={docUrl(guides[index+1])}><small>Next</small>{guides[index+1].title}</a>}</nav>
+    </article>
+    <aside class="doc-toc"><nav aria-label="On this page"><strong>On this page</strong>{guide.sections.map(section=><a href={'#'+headingId(section.title)}>{section.title}</a>)}</nav></aside>
+  </div>
+</Layout>
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('.doc-menu')!;
+  const smallScreen = window.matchMedia('(max-width: 760px)');
+  const setMenu = () => { menu.open = !smallScreen.matches; };
+  setMenu();
+  smallScreen.addEventListener('change', setMenu);
+  const input = document.querySelector<HTMLInputElement>('.docs-search input')!;
+  const status = document.querySelector<HTMLElement>('.docs-search-status')!;
+  input.addEventListener('input', () => {
+    const terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let total = 0;
+    for (const group of document.querySelectorAll<HTMLElement>('.doc-group')) {
+      let visible = 0;
+      for (const link of group.querySelectorAll<HTMLElement>('[data-search]')) {
+        link.hidden = !terms.every(term => link.dataset.search?.includes(term));
+        if (!link.hidden) visible++;
+      }
+      group.hidden = visible === 0;
+      total += visible;
+    }
+    status.textContent = terms.length ? (total ? total + (total === 1 ? ' topic found' : ' topics found') : 'No matching topics. Try another term.') : '';
+  });
+</script>

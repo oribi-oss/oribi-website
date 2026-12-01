@@ -1,0 +1,18 @@
+---
+import { Code } from 'astro:components';
+interface Props { code: string; language?: 'bash' | 'python' }
+const {code, language='python'} = Astro.props;
+---
+<div class="doc-code">
+  <div class="doc-code-bar"><span>{language === 'bash' ? 'Terminal' : 'Python'}</span><button type="button" data-clipboard={code} aria-label="Copy code"><span class="copy-label">Copy</span></button></div>
+  <Code code={code} lang={language} theme="github-dark" />
+</div>
+<style>
+  .doc-code{background:#24292e;color:#edf3ed;border-radius:4px;margin:1.15rem 0 1.45rem;overflow:hidden}
+  .doc-code-bar{display:flex;justify-content:space-between;align-items:center;padding:.4rem 1rem;border-bottom:1px solid #505a55;font: .79rem var(--mono)}
+  .doc-code-bar button{height:30px;padding:2px 8px;border:0;color:inherit;font:inherit}
+  .doc-code-bar button:hover{background:#344d40}
+  .doc-code-bar button[data-copied] .copy-label{display:none}
+  .doc-code-bar button[data-copied]::after{content:'Copied'}
+  .doc-code :global(pre){margin:0;padding:1.2rem;font-size:.88rem;line-height:1.65;tab-size:4}
+</style>

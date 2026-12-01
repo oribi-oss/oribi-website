@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+import DocCode from '../components/DocCode.astro';
+import {repository} from '../data/documentation';
+import '../styles/documentation.css';
+const contributionGuide = repository+'/blob/main/CONTRIBUTING.md';
+---
+<Layout title="Community · Oribi" description="Contribute examples, tests, analytical rules and fixes to the Oribi Python library.">
+  <div class="shell project-page">
+    <header class="project-intro"><span class="project-kicker">Open source</span><h1>Community</h1><p class="intro-text">Help Oribi interpret real datasets more carefully. A four-row example that challenges an inference is a good place to start.</p></header>
+    <section class="project-row"><h2>Get involved</h2><ul class="project-links">
+      <li><a href={repository+'/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22'}>Find a first issue</a><p>Browse open issues labeled for first-time contributors, then check the discussion for scope and existing work.</p></li>
+      <li><a href={repository+'/issues/new'}>Report a bug</a><p>Include a minimal, shareable DataFrame, your Oribi and pandas versions, and the expected and actual output. Replace sensitive values with synthetic data.</p></li>
+      <li><a href={repository+'/discussions'}>Discuss an idea</a><p>Compare use cases and analytical assumptions with other contributors. Open an issue before implementing a change to inference rules or the public API.</p></li>
+    </ul></section>
+    <section class="project-row"><h2>Make a contribution</h2><div><p>Fork the Python repository and create a branch. From your clone in an activated virtual environment, install the development dependencies and run the project checks.</p>
+      <DocCode language="bash" code={'python -m pip install -e ".[dev]"\npytest\nruff check .\nmypy oribi'} />
+      <p>For an inference change, include a test that explains the expected analytical behavior. In your pull request, describe the observations that support the rule and a case where it should abstain.</p>
+      <a href={contributionGuide}>Read the contribution guidelines</a>
+    </div></section>
+    <section class="project-row"><h2>People and license</h2><div><p>Oribi is published by the Oribi contributors. The project lives in <a href="https://github.com/samhoon000">samhoon000</a>’s GitHub repository. Each release credits contributors to its code, examples, documentation and tests.</p><ul class="doc-links"><li><a href={repository+'/graphs/contributors'}>Meet the contributors</a></li><li><a href={repository+'/releases/tag/v0.3.0'}>Read the 0.3.0 acknowledgments</a></li><li><a href={repository+'/blob/main/LICENSE'}>Read the MIT license</a></li></ul></div></section>
+  </div>
+</Layout>

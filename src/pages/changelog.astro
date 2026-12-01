@@ -1,0 +1,29 @@
+---
+import Layout from '../layouts/Layout.astro';
+import {repository} from '../data/documentation';
+import '../styles/documentation.css';
+const releases = [
+ {version:'0.3.0',date:'24 November 2026',iso:'2026-11-24',heading:'Analytical metric definitions',items:[
+ 'Inspect proposed SQL for entity counts, totals, per-entity averages and ratios, together with the evidence and caveats for each definition.',
+ 'Look up a column by its exact name with get_column(). Set top_k to zero to disable top-value sampling.',
+ 'Read constancy evidence, categorical value context and a structured flag when the frame exceeds the exact row limit. Dictionary and JSON exports keep schema version 2.']},
+ {version:'0.2.0',date:'19 November 2026',iso:'2026-11-19',heading:'Evidence for mappings and keys',items:[
+ 'Review coverage and contradictions in within-frame mappings, and distinguish verified unique keys from approximate candidates.',
+ 'Inspect meaningful pandas indexes separately and bound relationship discovery and temporal-gap reporting.',
+ 'Structured exports moved to schema version 2. Sampled values and exact bounds require an explicit opt-in.']},
+ {version:'0.1.0',heading:'Initial release',items:[
+ 'Inspect a pandas DataFrame for profiles, semantic roles, candidate keys, likely grain, recommendations and warnings.',
+ 'Render a summary, Markdown report, dictionary, JSON document or bounded context for an AI prompt.']}
+];
+---
+<Layout title="Changelog · Oribi" description="Release notes for the Oribi Python library, including API additions, output changes and compatibility details.">
+  <div class="shell project-page">
+    <header class="project-intro"><span class="project-kicker">Release notes</span><h1>Changelog</h1><p class="intro-text">Changes to the Python library, its analytical rules and exported context.</p></header>
+    {releases.map(release=><section class="project-row" aria-labelledby={'version-'+release.version}>
+      <div><h2 id={'version-'+release.version}>Oribi {release.version}</h2>{release.date&&<time class="release-when" datetime={release.iso}>{release.date}</time>}</div>
+      <div><h3>{release.heading}</h3><ul class="release-changes">{release.items.map(item=><li>{item}</li>)}</ul>
+      <a href={release.version==='0.1.0'?repository+'/blob/v0.3.0/CHANGELOG.md':repository+'/releases/tag/v'+release.version}>{release.version==='0.1.0'?'Read the initial changelog':'View release and acknowledgments'}</a></div>
+    </section>)}
+    <section class="project-row"><h2>In development</h2><div><p>The upstream changelog records fixes that have landed on the main branch since 0.3.0. Check its Unreleased section before relying on development behavior in a published package.</p><a href={repository+'/blob/main/CHANGELOG.md#unreleased'}>Read unreleased changes</a></div></section>
+  </div>
+</Layout>

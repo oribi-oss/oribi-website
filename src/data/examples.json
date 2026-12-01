@@ -1,0 +1,3692 @@
+{
+  "version": "0.3.0",
+  "revision": "6f57f35d59d643a7b3decacf6989b03f9d2511ed",
+  "pandas": "3.0.6",
+  "examples": [
+    {
+      "id": "orders",
+      "title": "E-commerce orders",
+      "problem": "How many orders do four line items represent?",
+      "interpretation": "Each order appears twice. The four order–product pairs are unique here, and COUNT(DISTINCT order_id) returns two orders.",
+      "limitation": "A second line for the same product in the same order would invalidate this candidate key. Check the source system’s line-item definition.",
+      "columns": [
+        "order_id",
+        "product_id",
+        "revenue"
+      ],
+      "rows": [
+        [
+          101,
+          7,
+          25.0
+        ],
+        [
+          101,
+          8,
+          40.0
+        ],
+        [
+          102,
+          7,
+          30.0
+        ],
+        [
+          102,
+          8,
+          -5.0
+        ]
+      ],
+      "code": "import pandas as pd\nfrom oribi import inspect\n\ndf = pd.DataFrame({\n    \"order_id\": [101, 101, 102, 102],\n    \"product_id\": [7, 8, 7, 8],\n    \"revenue\": [25.0, 40.0, 30.0, -5.0],\n})\n\ncontext = inspect(df)\nprint(context.summary())",
+      "summary": "Dataset: 4 rows × 3 columns. Likely grain: order_id + product_id (confidence 0.50). 3 analytical warning(s) detected. Key findings: [medium] order_id has 2 distinct values across rows and may identify repeated entities. · [medium] product_id has 2 distinct values across rows and may identify repeated entities. · [low] 1 negative values were observed in likely measure revenue.",
+      "markdown": "# Dataset context\n\n## Dataset summary\n\n- Rows: 4\n- Columns: 3\n- Duplicate rows: 0\n\n## Grain\n\n**order_id + product_id** · candidate observation grain · confidence 50%\n\n<details>\n<summary>Grain inference evidence</summary>\n\n- 4 distinct pairs across 4 rows\n\n</details>\n\n## Column roles\n\n- **order_id**: identifier candidate (78% confidence)\n- **product_id**: identifier candidate (78% confidence)\n- **revenue**: numeric measure (76% confidence)\n\n## Relationships\n\n- **order_id + product_id** jointly identify observations (4 distinct pairs across 4 rows; 100% evidence strength; 92% confidence).\n- **order_id** groups observations (2 identifier-like values reused across 4 rows; 50% evidence strength; 68% confidence).\n- **product_id** groups observations (2 identifier-like values reused across 4 rows; 50% evidence strength; 68% confidence).\n- **revenue** is a quantitative measure at the observed record grain (numeric column observed across 4 non-missing rows; 100% evidence strength; 92% confidence).\n\n## Analytical metrics\n\n- **Order count** (order_count · entity_count · 86% confidence): COUNT(DISTINCT order_id)\n  - Rationale: Counts distinct order_id entities rather than rows because order_id repeats across observations.\n  - Basis: order_id has an identifier role with 2 distinct values\n- **Product count** (product_count · entity_count · 86% confidence): COUNT(DISTINCT product_id)\n  - Rationale: Counts distinct product_id entities rather than rows because product_id repeats across observations.\n  - Basis: product_id has an identifier role with 2 distinct values\n- **Total revenue** (total_revenue · measure_total · 85% confidence): SUM(revenue)\n  - Rationale: Sums additive measure revenue across observed rows.\n  - Basis: revenue is an additive measure with recommended SUM aggregation\n  - Caveat: revenue contains negative values; confirm refunds or adjustments before summing.\n- **Average order value** (average_order_value · measure_per_entity · 86% confidence): SUM(revenue) / NULLIF(COUNT(DISTINCT order_id), 0)\n  - Rationale: Computes total revenue per distinct order_id using NULLIF to avoid division by zero.\n  - Basis: Combines additive measure revenue with identifier order_id (2 distinct entities)\n  - Caveat: revenue contains negative values; confirm refunds or adjustments before summing.\n- **Revenue per product** (revenue_per_product · measure_per_entity · 86% confidence): SUM(revenue) / NULLIF(COUNT(DISTINCT product_id), 0)\n  - Rationale: Computes total revenue per distinct product_id using NULLIF to avoid division by zero.\n  - Basis: Combines additive measure revenue with identifier product_id (2 distinct entities)\n  - Caveat: revenue contains negative values; confirm refunds or adjustments before summing.\n\n## Columns\n\n### order_id\n\n**int64** (numeric) · **identifier** (confidence 0.78)\n\n- Missing: 0.0% (0)\n- Unique: 2\n- Cardinality: 2 unique across 4 observed values (50.0% uniqueness); 2.00 records/value (min 2, max 2); 0 missing (0.0%)\n- Recommended aggregations: COUNT DISTINCT\n- Inappropriate aggregations: SUM, MEAN\n- Warning [medium]: Identifier-like column is not unique (see Analytical warnings)\n\n<details>\n<summary>Inference evidence</summary>\n\n- Column name strongly suggests an identifier\n- Observed 2 distinct non-missing values\n- Column has a numeric dtype\n- Numeric values have low cardinality\n\n</details>\n\n### product_id\n\n**int64** (numeric) · **identifier** (confidence 0.78)\n\n- Missing: 0.0% (0)\n- Unique: 2\n- Cardinality: 2 unique across 4 observed values (50.0% uniqueness); 2.00 records/value (min 2, max 2); 0 missing (0.0%)\n- Recommended aggregations: COUNT DISTINCT\n- Inappropriate aggregations: SUM, MEAN\n- Warning [medium]: Identifier-like column is not unique (see Analytical warnings)\n\n<details>\n<summary>Inference evidence</summary>\n\n- Column name strongly suggests an identifier\n- Observed 2 distinct non-missing values\n- Column has a numeric dtype\n- Numeric values have low cardinality\n\n</details>\n\n### revenue\n\n**float64** (numeric) · **measure** (confidence 0.76)\n\n- Missing: 0.0% (0)\n- Unique: 4\n- Cardinality: 4 unique across 4 observed values (100.0% uniqueness); 1.00 records/value (min 1, max 1); 0 missing (0.0%)\n- Recommended aggregations: SUM, MEAN (SUM only for additive quantities / MEAN for roughly symmetric values)\n- Useful operations: MEDIAN\n- Warning [low]: Negative values in revenue (see Analytical warnings)\n\n<details>\n<summary>Inference evidence</summary>\n\n- 4 distinct non-null values across 4 rows\n- Column has a numeric dtype\n- Column name supports a quantitative measure\n- Floating-point values are consistent with a quantitative measure\n- Negative numeric values are consistent with signed measurements\n- Numeric values exhibit non-zero dispersion\n- Floating-point or negative values conflict with entity identity\n\n</details>\n\n\n## Analytical warnings\n\n- **Identifier-like column is not unique** (medium): order_id has 2 distinct values across rows and may identify repeated entities.\n  - Basis: Column name strongly suggests an identifier\n  - Implication: Row counts measure record occurrences rather than unique entities; when identifiers repeat across rows, counting rows overcounts entities.\n  - Suggested: Use COUNT DISTINCT when counting unique entities, as row counts and entity counts represent different measurements.\n- **Identifier-like column is not unique** (medium): product_id has 2 distinct values across rows and may identify repeated entities.\n  - Basis: Column name strongly suggests an identifier\n  - Implication: Row counts measure record occurrences rather than unique entities; when identifiers repeat across rows, counting rows overcounts entities.\n  - Suggested: Use COUNT DISTINCT when counting unique entities, as row counts and entity counts represent different measurements.\n- **Negative values in revenue** (low): 1 negative values were observed in likely measure revenue.\n  - Basis: 1 values are below zero\n  - Implication: Negative values may represent refunds, reversals, or data issues.\n  - Suggested: Check domain meaning before filtering negative values.",
+      "json": {
+        "candidate_keys": [
+          {
+            "columns": [
+              "order_id",
+              "product_id"
+            ],
+            "confidence": 0.5,
+            "duplicate_count": 0,
+            "evidence": [
+              {
+                "code": "composite_uniqueness",
+                "details": {
+                  "distinct_pairs": 4,
+                  "duplicate_count": 0,
+                  "missing_count": 0,
+                  "row_count": 4,
+                  "uniqueness_rate": 1.0,
+                  "verified_unique": true
+                },
+                "statement": "4 distinct pairs across 4 rows"
+              }
+            ],
+            "kind": "composite",
+            "missing_count": 0,
+            "uniqueness_rate": 1.0,
+            "verified_unique": true
+          }
+        ],
+        "columns": [
+          {
+            "cardinality": {
+              "average_records_per_value": 2.0,
+              "constancy": null,
+              "maximum_records_per_value": 2,
+              "minimum_records_per_value": 2,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "observed_count": 4,
+              "row_count": 4,
+              "unique_count": 2,
+              "uniqueness_ratio": 0.5
+            },
+            "categories": null,
+            "dtype": "int64",
+            "logical_type": "numeric",
+            "name": "order_id",
+            "recommendations": [
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "operation": "COUNT DISTINCT",
+                "rationale": "Distinct counting is recommended to count unique entities because repeated identifier values cause row counts to exceed entity counts."
+              },
+              {
+                "disposition": "not_applicable",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "operation": "SUM",
+                "rationale": "Summing identifier values is inappropriate because identifiers represent entity labels rather than additive quantities."
+              },
+              {
+                "disposition": "not_applicable",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "operation": "MEAN",
+                "rationale": "Averaging identifier values is inappropriate because identifiers represent entity labels rather than measurable quantities."
+              }
+            ],
+            "relationships": [
+              {
+                "confidence": 0.92,
+                "confidence_components": {
+                  "coverage": 1.0,
+                  "coverage_contribution": 0.2,
+                  "coverage_weight": 0.2,
+                  "generalization": 0.7749999999999999,
+                  "generalization_contribution": 0.155,
+                  "generalization_weight": 0.2,
+                  "semantic_support": 0.78,
+                  "semantic_support_contribution": 0.11699999999999999,
+                  "semantic_support_weight": 0.15,
+                  "uniqueness": 1.0,
+                  "uniqueness_contribution": 0.45,
+                  "uniqueness_weight": 0.45
+                },
+                "evidence": [
+                  {
+                    "code": "composite_uniqueness",
+                    "details": {
+                      "distinct_pairs": 4,
+                      "duplicate_count": 0,
+                      "missing_count": 0,
+                      "row_count": 4,
+                      "uniqueness_rate": 1.0,
+                      "verified_unique": true
+                    },
+                    "statement": "4 distinct pairs across 4 rows"
+                  }
+                ],
+                "evidence_strength": 1.0,
+                "kind": "jointly_identifies_observations",
+                "related_columns": [
+                  "product_id"
+                ],
+                "semantic_confidence": 0.92
+              },
+              {
+                "confidence": 0.68,
+                "confidence_components": {
+                  "coverage": 1.0,
+                  "coverage_contribution": 0.2,
+                  "coverage_weight": 0.2,
+                  "generalization": 0.7749999999999999,
+                  "generalization_contribution": 0.11624999999999998,
+                  "generalization_weight": 0.15,
+                  "reuse": 0.5,
+                  "reuse_contribution": 0.25,
+                  "reuse_weight": 0.5,
+                  "semantic_support": 0.78,
+                  "semantic_support_contribution": 0.11699999999999999,
+                  "semantic_support_weight": 0.15
+                },
+                "evidence": [
+                  {
+                    "code": "repeated_identifier_values",
+                    "details": {
+                      "observed_count": 4,
+                      "unique_count": 2,
+                      "uniqueness_ratio": 0.5
+                    },
+                    "statement": "2 identifier-like values reused across 4 rows"
+                  }
+                ],
+                "evidence_strength": 0.5,
+                "kind": "groups_observations",
+                "related_columns": [],
+                "semantic_confidence": 0.68
+              }
+            ],
+            "semantic": {
+              "confidence": 0.78,
+              "evidence": [
+                {
+                  "code": "name_identifier_hint",
+                  "details": {},
+                  "statement": "Column name strongly suggests an identifier"
+                },
+                {
+                  "code": "identifier_value_variation",
+                  "details": {
+                    "distinct_count": 2,
+                    "row_count": 4
+                  },
+                  "statement": "Observed 2 distinct non-missing values"
+                },
+                {
+                  "code": "numeric_type",
+                  "details": {},
+                  "statement": "Column has a numeric dtype"
+                },
+                {
+                  "code": "low_cardinality_numeric",
+                  "details": {},
+                  "statement": "Numeric values have low cardinality"
+                }
+              ],
+              "role": "identifier"
+            },
+            "statistics": {
+              "date_range": null,
+              "distinct_count": 2,
+              "distinct_rate": 0.5,
+              "maximum": null,
+              "mean": 101.5,
+              "median": 101.5,
+              "minimum": null,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "negative_count": 0,
+              "quantiles": {
+                "0.25": 101.0,
+                "0.5": 101.5,
+                "0.75": 102.0
+              },
+              "skewness": 0.0,
+              "standard_deviation": 0.5773502691896257,
+              "top_frequencies": [
+                2,
+                2
+              ],
+              "top_values": [],
+              "zero_count": 0
+            },
+            "warnings": [
+              {
+                "code": "non_unique_identifier",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "implication": "Row counts measure record occurrences rather than unique entities; when identifiers repeat across rows, counting rows overcounts entities.",
+                "message": "order_id has 2 distinct values across rows and may identify repeated entities.",
+                "recommendation": "Use COUNT DISTINCT when counting unique entities, as row counts and entity counts represent different measurements.",
+                "severity": "medium",
+                "title": "Identifier-like column is not unique"
+              }
+            ]
+          },
+          {
+            "cardinality": {
+              "average_records_per_value": 2.0,
+              "constancy": null,
+              "maximum_records_per_value": 2,
+              "minimum_records_per_value": 2,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "observed_count": 4,
+              "row_count": 4,
+              "unique_count": 2,
+              "uniqueness_ratio": 0.5
+            },
+            "categories": null,
+            "dtype": "int64",
+            "logical_type": "numeric",
+            "name": "product_id",
+            "recommendations": [
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "operation": "COUNT DISTINCT",
+                "rationale": "Distinct counting is recommended to count unique entities because repeated identifier values cause row counts to exceed entity counts."
+              },
+              {
+                "disposition": "not_applicable",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "operation": "SUM",
+                "rationale": "Summing identifier values is inappropriate because identifiers represent entity labels rather than additive quantities."
+              },
+              {
+                "disposition": "not_applicable",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "operation": "MEAN",
+                "rationale": "Averaging identifier values is inappropriate because identifiers represent entity labels rather than measurable quantities."
+              }
+            ],
+            "relationships": [
+              {
+                "confidence": 0.92,
+                "confidence_components": {
+                  "coverage": 1.0,
+                  "coverage_contribution": 0.2,
+                  "coverage_weight": 0.2,
+                  "generalization": 0.7749999999999999,
+                  "generalization_contribution": 0.155,
+                  "generalization_weight": 0.2,
+                  "semantic_support": 0.78,
+                  "semantic_support_contribution": 0.11699999999999999,
+                  "semantic_support_weight": 0.15,
+                  "uniqueness": 1.0,
+                  "uniqueness_contribution": 0.45,
+                  "uniqueness_weight": 0.45
+                },
+                "evidence": [
+                  {
+                    "code": "composite_uniqueness",
+                    "details": {
+                      "distinct_pairs": 4,
+                      "duplicate_count": 0,
+                      "missing_count": 0,
+                      "row_count": 4,
+                      "uniqueness_rate": 1.0,
+                      "verified_unique": true
+                    },
+                    "statement": "4 distinct pairs across 4 rows"
+                  }
+                ],
+                "evidence_strength": 1.0,
+                "kind": "jointly_identifies_observations",
+                "related_columns": [
+                  "order_id"
+                ],
+                "semantic_confidence": 0.92
+              },
+              {
+                "confidence": 0.68,
+                "confidence_components": {
+                  "coverage": 1.0,
+                  "coverage_contribution": 0.2,
+                  "coverage_weight": 0.2,
+                  "generalization": 0.7749999999999999,
+                  "generalization_contribution": 0.11624999999999998,
+                  "generalization_weight": 0.15,
+                  "reuse": 0.5,
+                  "reuse_contribution": 0.25,
+                  "reuse_weight": 0.5,
+                  "semantic_support": 0.78,
+                  "semantic_support_contribution": 0.11699999999999999,
+                  "semantic_support_weight": 0.15
+                },
+                "evidence": [
+                  {
+                    "code": "repeated_identifier_values",
+                    "details": {
+                      "observed_count": 4,
+                      "unique_count": 2,
+                      "uniqueness_ratio": 0.5
+                    },
+                    "statement": "2 identifier-like values reused across 4 rows"
+                  }
+                ],
+                "evidence_strength": 0.5,
+                "kind": "groups_observations",
+                "related_columns": [],
+                "semantic_confidence": 0.68
+              }
+            ],
+            "semantic": {
+              "confidence": 0.78,
+              "evidence": [
+                {
+                  "code": "name_identifier_hint",
+                  "details": {},
+                  "statement": "Column name strongly suggests an identifier"
+                },
+                {
+                  "code": "identifier_value_variation",
+                  "details": {
+                    "distinct_count": 2,
+                    "row_count": 4
+                  },
+                  "statement": "Observed 2 distinct non-missing values"
+                },
+                {
+                  "code": "numeric_type",
+                  "details": {},
+                  "statement": "Column has a numeric dtype"
+                },
+                {
+                  "code": "low_cardinality_numeric",
+                  "details": {},
+                  "statement": "Numeric values have low cardinality"
+                }
+              ],
+              "role": "identifier"
+            },
+            "statistics": {
+              "date_range": null,
+              "distinct_count": 2,
+              "distinct_rate": 0.5,
+              "maximum": null,
+              "mean": 7.5,
+              "median": 7.5,
+              "minimum": null,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "negative_count": 0,
+              "quantiles": {
+                "0.25": 7.0,
+                "0.5": 7.5,
+                "0.75": 8.0
+              },
+              "skewness": 0.0,
+              "standard_deviation": 0.5773502691896257,
+              "top_frequencies": [
+                2,
+                2
+              ],
+              "top_values": [],
+              "zero_count": 0
+            },
+            "warnings": [
+              {
+                "code": "non_unique_identifier",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "implication": "Row counts measure record occurrences rather than unique entities; when identifiers repeat across rows, counting rows overcounts entities.",
+                "message": "product_id has 2 distinct values across rows and may identify repeated entities.",
+                "recommendation": "Use COUNT DISTINCT when counting unique entities, as row counts and entity counts represent different measurements.",
+                "severity": "medium",
+                "title": "Identifier-like column is not unique"
+              }
+            ]
+          },
+          {
+            "cardinality": {
+              "average_records_per_value": 1.0,
+              "constancy": null,
+              "maximum_records_per_value": 1,
+              "minimum_records_per_value": 1,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "observed_count": 4,
+              "row_count": 4,
+              "unique_count": 4,
+              "uniqueness_ratio": 1.0
+            },
+            "categories": null,
+            "dtype": "float64",
+            "logical_type": "numeric",
+            "name": "revenue",
+            "recommendations": [
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "name_measure_hint",
+                    "details": {},
+                    "statement": "Column name supports a quantitative measure"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "negative_numeric_values",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "Negative numeric values are consistent with signed measurements"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 19.364916731037084
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  },
+                  {
+                    "code": "non_identifier_numeric_domain",
+                    "details": {},
+                    "statement": "Floating-point or negative values conflict with entity identity"
+                  }
+                ],
+                "operation": "SUM",
+                "rationale": "SUM is a reasonable starting point for additive quantities to measure total volume across observations."
+              },
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "name_measure_hint",
+                    "details": {},
+                    "statement": "Column name supports a quantitative measure"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "negative_numeric_values",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "Negative numeric values are consistent with signed measurements"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 19.364916731037084
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  },
+                  {
+                    "code": "non_identifier_numeric_domain",
+                    "details": {},
+                    "statement": "Floating-point or negative values conflict with entity identity"
+                  }
+                ],
+                "operation": "MEAN",
+                "rationale": "MEAN is a reasonable starting point for estimating typical values across observations when the distribution is relatively symmetric."
+              },
+              {
+                "disposition": "useful",
+                "evidence": [
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "name_measure_hint",
+                    "details": {},
+                    "statement": "Column name supports a quantitative measure"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "negative_numeric_values",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "Negative numeric values are consistent with signed measurements"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 19.364916731037084
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  },
+                  {
+                    "code": "non_identifier_numeric_domain",
+                    "details": {},
+                    "statement": "Floating-point or negative values conflict with entity identity"
+                  }
+                ],
+                "operation": "MEDIAN",
+                "rationale": "MEDIAN is useful for central tendency, especially when the distribution may be skewed or contain extreme values."
+              },
+              {
+                "disposition": "valid",
+                "evidence": [
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "name_measure_hint",
+                    "details": {},
+                    "statement": "Column name supports a quantitative measure"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "negative_numeric_values",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "Negative numeric values are consistent with signed measurements"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 19.364916731037084
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  },
+                  {
+                    "code": "non_identifier_numeric_domain",
+                    "details": {},
+                    "statement": "Floating-point or negative values conflict with entity identity"
+                  }
+                ],
+                "operation": "MIN",
+                "rationale": "MIN is valid for observing lower bounds across observations."
+              },
+              {
+                "disposition": "valid",
+                "evidence": [
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "name_measure_hint",
+                    "details": {},
+                    "statement": "Column name supports a quantitative measure"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "negative_numeric_values",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "Negative numeric values are consistent with signed measurements"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 19.364916731037084
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  },
+                  {
+                    "code": "non_identifier_numeric_domain",
+                    "details": {},
+                    "statement": "Floating-point or negative values conflict with entity identity"
+                  }
+                ],
+                "operation": "MAX",
+                "rationale": "MAX is valid for observing upper bounds across observations."
+              }
+            ],
+            "relationships": [
+              {
+                "confidence": 0.92,
+                "confidence_components": {
+                  "coverage": 1.0,
+                  "coverage_contribution": 0.2,
+                  "coverage_weight": 0.2,
+                  "generalization": 0.7749999999999999,
+                  "generalization_contribution": 0.11624999999999998,
+                  "generalization_weight": 0.15,
+                  "numeric_type": 1.0,
+                  "numeric_type_contribution": 0.45,
+                  "numeric_type_weight": 0.45,
+                  "semantic_support": 0.76,
+                  "semantic_support_contribution": 0.15200000000000002,
+                  "semantic_support_weight": 0.2
+                },
+                "evidence": [
+                  {
+                    "code": "numeric_measure_at_observation_grain",
+                    "details": {
+                      "grain": [],
+                      "observed_count": 4
+                    },
+                    "statement": "numeric column observed across 4 non-missing rows"
+                  }
+                ],
+                "evidence_strength": 1.0,
+                "kind": "measure_at_grain",
+                "related_columns": [],
+                "semantic_confidence": 0.92
+              }
+            ],
+            "semantic": {
+              "confidence": 0.76,
+              "evidence": [
+                {
+                  "code": "mostly_unique",
+                  "details": {
+                    "distinct_count": 4,
+                    "distinct_rate": 1.0,
+                    "row_count": 4
+                  },
+                  "statement": "4 distinct non-null values across 4 rows"
+                },
+                {
+                  "code": "numeric_type",
+                  "details": {},
+                  "statement": "Column has a numeric dtype"
+                },
+                {
+                  "code": "name_measure_hint",
+                  "details": {},
+                  "statement": "Column name supports a quantitative measure"
+                },
+                {
+                  "code": "floating_point_type",
+                  "details": {},
+                  "statement": "Floating-point values are consistent with a quantitative measure"
+                },
+                {
+                  "code": "negative_numeric_values",
+                  "details": {
+                    "negative_count": 1
+                  },
+                  "statement": "Negative numeric values are consistent with signed measurements"
+                },
+                {
+                  "code": "numeric_value_variability",
+                  "details": {
+                    "standard_deviation": 19.364916731037084
+                  },
+                  "statement": "Numeric values exhibit non-zero dispersion"
+                },
+                {
+                  "code": "non_identifier_numeric_domain",
+                  "details": {},
+                  "statement": "Floating-point or negative values conflict with entity identity"
+                }
+              ],
+              "role": "measure"
+            },
+            "statistics": {
+              "date_range": null,
+              "distinct_count": 4,
+              "distinct_rate": 1.0,
+              "maximum": null,
+              "mean": 22.5,
+              "median": 27.5,
+              "minimum": null,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "negative_count": 1,
+              "quantiles": {
+                "0.25": 17.5,
+                "0.5": 27.5,
+                "0.75": 32.5
+              },
+              "skewness": -1.3770607453181927,
+              "standard_deviation": 19.364916731037084,
+              "top_frequencies": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "top_values": [],
+              "zero_count": 0
+            },
+            "warnings": [
+              {
+                "code": "negative_measure_values",
+                "evidence": [
+                  {
+                    "code": "negative_count",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "1 values are below zero"
+                  }
+                ],
+                "implication": "Negative values may represent refunds, reversals, or data issues.",
+                "message": "1 negative values were observed in likely measure revenue.",
+                "recommendation": "Check domain meaning before filtering negative values.",
+                "severity": "low",
+                "title": "Negative values in revenue"
+              }
+            ]
+          }
+        ],
+        "grain": {
+          "columns": [
+            "order_id",
+            "product_id"
+          ],
+          "confidence": 0.5,
+          "evidence": [
+            {
+              "code": "composite_uniqueness",
+              "details": {
+                "distinct_pairs": 4,
+                "duplicate_count": 0,
+                "missing_count": 0,
+                "row_count": 4,
+                "uniqueness_rate": 1.0,
+                "verified_unique": true
+              },
+              "statement": "4 distinct pairs across 4 rows"
+            }
+          ],
+          "label": "order_id + product_id",
+          "status": "estimated"
+        },
+        "metrics": [
+          {
+            "caveats": [],
+            "columns": [
+              "order_id"
+            ],
+            "confidence": 0.86,
+            "evidence": [
+              {
+                "code": "identifier_entity_role",
+                "details": {
+                  "distinct_count": 2,
+                  "observed_count": 4,
+                  "semantic_confidence": 0.78
+                },
+                "statement": "order_id has an identifier role with 2 distinct values"
+              },
+              {
+                "code": "repeated_entity_observations",
+                "details": {
+                  "distinct_count": 2,
+                  "observed_count": 4
+                },
+                "statement": "order_id repeats across rows (2 distinct across 4 observed rows)"
+              },
+              {
+                "code": "entity_at_observation_grain",
+                "details": {
+                  "grain_confidence": 0.5
+                },
+                "statement": "order_id contributes to the estimated observation grain"
+              }
+            ],
+            "kind": "entity_count",
+            "label": "Order count",
+            "name": "order_count",
+            "rationale": "Counts distinct order_id entities rather than rows because order_id repeats across observations.",
+            "sql": "COUNT(DISTINCT order_id)"
+          },
+          {
+            "caveats": [],
+            "columns": [
+              "product_id"
+            ],
+            "confidence": 0.86,
+            "evidence": [
+              {
+                "code": "identifier_entity_role",
+                "details": {
+                  "distinct_count": 2,
+                  "observed_count": 4,
+                  "semantic_confidence": 0.78
+                },
+                "statement": "product_id has an identifier role with 2 distinct values"
+              },
+              {
+                "code": "repeated_entity_observations",
+                "details": {
+                  "distinct_count": 2,
+                  "observed_count": 4
+                },
+                "statement": "product_id repeats across rows (2 distinct across 4 observed rows)"
+              },
+              {
+                "code": "entity_at_observation_grain",
+                "details": {
+                  "grain_confidence": 0.5
+                },
+                "statement": "product_id contributes to the estimated observation grain"
+              }
+            ],
+            "kind": "entity_count",
+            "label": "Product count",
+            "name": "product_count",
+            "rationale": "Counts distinct product_id entities rather than rows because product_id repeats across observations.",
+            "sql": "COUNT(DISTINCT product_id)"
+          },
+          {
+            "caveats": [
+              "revenue contains negative values; confirm refunds or adjustments before summing."
+            ],
+            "columns": [
+              "revenue"
+            ],
+            "confidence": 0.85,
+            "evidence": [
+              {
+                "code": "additive_measure_role",
+                "details": {
+                  "missing_count": 0,
+                  "observed_count": 4,
+                  "semantic_confidence": 0.76
+                },
+                "statement": "revenue is an additive measure with recommended SUM aggregation"
+              }
+            ],
+            "kind": "measure_total",
+            "label": "Total revenue",
+            "name": "total_revenue",
+            "rationale": "Sums additive measure revenue across observed rows.",
+            "sql": "SUM(revenue)"
+          },
+          {
+            "caveats": [
+              "revenue contains negative values; confirm refunds or adjustments before summing."
+            ],
+            "columns": [
+              "revenue",
+              "order_id"
+            ],
+            "confidence": 0.86,
+            "evidence": [
+              {
+                "code": "additive_measure_and_entity",
+                "details": {
+                  "entity_distinct_count": 2,
+                  "entity_observed_count": 4,
+                  "measure_observed_count": 4
+                },
+                "statement": "Combines additive measure revenue with identifier order_id (2 distinct entities)"
+              },
+              {
+                "code": "repeated_entity_observations",
+                "details": {
+                  "distinct_count": 2,
+                  "observed_count": 4
+                },
+                "statement": "order_id repeats across rows, so aggregating revenue per distinct order_id avoids row-grain distortion"
+              },
+              {
+                "code": "entity_at_observation_grain",
+                "details": {
+                  "grain_confidence": 0.5
+                },
+                "statement": "order_id participates in the inferred observation grain"
+              }
+            ],
+            "kind": "measure_per_entity",
+            "label": "Average order value",
+            "name": "average_order_value",
+            "rationale": "Computes total revenue per distinct order_id using NULLIF to avoid division by zero.",
+            "sql": "SUM(revenue) / NULLIF(COUNT(DISTINCT order_id), 0)"
+          },
+          {
+            "caveats": [
+              "revenue contains negative values; confirm refunds or adjustments before summing."
+            ],
+            "columns": [
+              "revenue",
+              "product_id"
+            ],
+            "confidence": 0.86,
+            "evidence": [
+              {
+                "code": "additive_measure_and_entity",
+                "details": {
+                  "entity_distinct_count": 2,
+                  "entity_observed_count": 4,
+                  "measure_observed_count": 4
+                },
+                "statement": "Combines additive measure revenue with identifier product_id (2 distinct entities)"
+              },
+              {
+                "code": "repeated_entity_observations",
+                "details": {
+                  "distinct_count": 2,
+                  "observed_count": 4
+                },
+                "statement": "product_id repeats across rows, so aggregating revenue per distinct product_id avoids row-grain distortion"
+              },
+              {
+                "code": "entity_at_observation_grain",
+                "details": {
+                  "grain_confidence": 0.5
+                },
+                "statement": "product_id participates in the inferred observation grain"
+              }
+            ],
+            "kind": "measure_per_entity",
+            "label": "Revenue per product",
+            "name": "revenue_per_product",
+            "rationale": "Computes total revenue per distinct product_id using NULLIF to avoid division by zero.",
+            "sql": "SUM(revenue) / NULLIF(COUNT(DISTINCT product_id), 0)"
+          }
+        ],
+        "profile": {
+          "column_count": 3,
+          "duplicate_row_count": 0,
+          "duplicate_row_rate": 0.0,
+          "exact_row_limit_exceeded": false,
+          "index": null,
+          "row_count": 4
+        },
+        "relationships": [],
+        "schema_version": "2",
+        "warnings": [
+          {
+            "code": "non_unique_identifier",
+            "evidence": [
+              {
+                "code": "name_identifier_hint",
+                "details": {},
+                "statement": "Column name strongly suggests an identifier"
+              },
+              {
+                "code": "identifier_value_variation",
+                "details": {
+                  "distinct_count": 2,
+                  "row_count": 4
+                },
+                "statement": "Observed 2 distinct non-missing values"
+              },
+              {
+                "code": "numeric_type",
+                "details": {},
+                "statement": "Column has a numeric dtype"
+              },
+              {
+                "code": "low_cardinality_numeric",
+                "details": {},
+                "statement": "Numeric values have low cardinality"
+              }
+            ],
+            "implication": "Row counts measure record occurrences rather than unique entities; when identifiers repeat across rows, counting rows overcounts entities.",
+            "message": "order_id has 2 distinct values across rows and may identify repeated entities.",
+            "recommendation": "Use COUNT DISTINCT when counting unique entities, as row counts and entity counts represent different measurements.",
+            "severity": "medium",
+            "title": "Identifier-like column is not unique"
+          },
+          {
+            "code": "non_unique_identifier",
+            "evidence": [
+              {
+                "code": "name_identifier_hint",
+                "details": {},
+                "statement": "Column name strongly suggests an identifier"
+              },
+              {
+                "code": "identifier_value_variation",
+                "details": {
+                  "distinct_count": 2,
+                  "row_count": 4
+                },
+                "statement": "Observed 2 distinct non-missing values"
+              },
+              {
+                "code": "numeric_type",
+                "details": {},
+                "statement": "Column has a numeric dtype"
+              },
+              {
+                "code": "low_cardinality_numeric",
+                "details": {},
+                "statement": "Numeric values have low cardinality"
+              }
+            ],
+            "implication": "Row counts measure record occurrences rather than unique entities; when identifiers repeat across rows, counting rows overcounts entities.",
+            "message": "product_id has 2 distinct values across rows and may identify repeated entities.",
+            "recommendation": "Use COUNT DISTINCT when counting unique entities, as row counts and entity counts represent different measurements.",
+            "severity": "medium",
+            "title": "Identifier-like column is not unique"
+          },
+          {
+            "code": "negative_measure_values",
+            "evidence": [
+              {
+                "code": "negative_count",
+                "details": {
+                  "negative_count": 1
+                },
+                "statement": "1 values are below zero"
+              }
+            ],
+            "implication": "Negative values may represent refunds, reversals, or data issues.",
+            "message": "1 negative values were observed in likely measure revenue.",
+            "recommendation": "Check domain meaning before filtering negative values.",
+            "severity": "low",
+            "title": "Negative values in revenue"
+          }
+        ]
+      },
+      "ai": "DATASET\n4 rows × 3 columns\n\nGRAIN\norder_id + product_id · candidate composite observation grain · 50% confidence\n\nCOLUMNS\n- order_id: int64/identifier\n- product_id: int64/identifier\n- revenue: float64/measure\n\nWARNINGS\n⚠ order_id has 2 distinct values across rows and may identify repeated entities.\n⚠ product_id has 2 distinct values across rows and may identify repeated entities.\n⚠ 1 negative values were observed in likely measure revenue.\n\nAGGREGATION GUIDANCE\n- order_id: Aggregations: COUNT DISTINCT | Inappropriate aggregations: SUM · MEAN\n- product_id: Aggregations: COUNT DISTINCT | Inappropriate aggregations: SUM · MEAN\n- revenue: Aggregations: SUM · MEAN (SUM only for additive quantities / MEAN for roughly symmetric values)\n\nDATASET DETAILS\nConfidence percentages are heuristic scores, not probabilities.\n\nMETRICS\n- order_count (86% confidence): COUNT(DISTINCT order_id)\n- product_count (86% confidence): COUNT(DISTINCT product_id)\n- total_revenue (85% confidence): SUM(revenue)\n- average_order_value (86% confidence): SUM(revenue) / NULLIF(COUNT(DISTINCT order_id), 0)\n- revenue_per_product (86% confidence): SUM(revenue) / NULLIF(COUNT(DISTINCT product_id), 0)\n\nRELATIONSHIPS\n- order_id + product_id jointly identify an observation (4 distinct pairs across 4 rows; 100% uniqueness evidence; 92% confidence)\n- order_id groups observations (2 unique values across 4 non-missing observations; average 2.00 observations/value; 50% evidence strength; 68% confidence)\n- product_id groups observations (2 unique values across 4 non-missing observations; average 2.00 observations/value; 50% evidence strength; 68% confidence)\n- revenue is a quantitative measure at the observed record grain (numeric column observed across 4 non-missing rows; 92% confidence)\n\nCARDINALITY\n- order_id: 2 unique / 4 rows (50% distinct values / non-missing rows); 4 non-missing; 0 missing (0%); average 2.00 records/value (min 2, max 2)\n[Context truncated.]"
+    },
+    {
+      "id": "measurements",
+      "title": "Time-series measurements",
+      "problem": "Which interval deserves a look before calculating a daily average?",
+      "interpretation": "The timestamps suggest a daily cadence with a possible gap on January 4. Check the collection schedule before filling it.",
+      "limitation": "The generated total for temperature_c illustrates a domain limit. Summing daily temperatures rarely answers a meaningful question.",
+      "columns": [
+        "recorded_at",
+        "temperature_c"
+      ],
+      "rows": [
+        [
+          "2025-01-01",
+          17.0
+        ],
+        [
+          "2025-01-02",
+          18.0
+        ],
+        [
+          "2025-01-03",
+          17.0
+        ],
+        [
+          "2025-01-05",
+          15.0
+        ],
+        [
+          "2025-01-06",
+          16.0
+        ],
+        [
+          "2025-01-07",
+          17.0
+        ],
+        [
+          "2025-01-08",
+          18.0
+        ],
+        [
+          "2025-01-09",
+          19.0
+        ]
+      ],
+      "code": "import pandas as pd\nfrom oribi import inspect\n\ndf = pd.DataFrame({\n    \"recorded_at\": pd.to_datetime([\n        \"2025-01-01\", \"2025-01-02\", \"2025-01-03\", \"2025-01-05\",\n        \"2025-01-06\", \"2025-01-07\", \"2025-01-08\", \"2025-01-09\",\n    ]),\n    \"temperature_c\": [17.0, 18.0, 17.0, 15.0, 16.0, 17.0, 18.0, 19.0],\n})\n\ncontext = inspect(df)\nprint(context.summary())",
+      "summary": "Dataset: 8 rows × 2 columns. Likely grain: recorded_at (confidence 0.67). 1 analytical warning(s) detected. Key findings: [low] recorded_at has a possible temporal gap relative to an inferred 1 day cadence.",
+      "markdown": "# Dataset context\n\n## Dataset summary\n\n- Rows: 8\n- Columns: 2\n- Duplicate rows: 0\n\n## Grain\n\n**recorded_at** · candidate observation grain · confidence 67%\n\n<details>\n<summary>Grain inference evidence</summary>\n\n- 8 distinct temporal values across 8 rows\n\n</details>\n\n## Column roles\n\n- **recorded_at**: temporal dimension (86% confidence)\n- **temperature_c**: numeric measure (62% confidence)\n\n## Relationships\n\n- **recorded_at** appears to identify observations (8 distinct temporal values across 8 rows; 100% evidence strength; 94% confidence).\n- **recorded_at** is a temporal attribute associated with observations (datetime-typed column with 8 non-missing values; 100% evidence strength; 96% confidence).\n- **temperature_c** is a quantitative measure at the observed record grain (numeric column observed across 8 non-missing rows; 100% evidence strength; 90% confidence).\n\n## Analytical metrics\n\n- **Total temperature c** (total_temperature_c · measure_total · 77% confidence): SUM(temperature_c)\n  - Rationale: Sums additive measure temperature_c across observed rows.\n  - Basis: temperature_c is an additive measure with recommended SUM aggregation\n\n## Columns\n\n### recorded_at\n\n**datetime64[us]** (temporal) · **temporal** (confidence 0.86)\n\n- Missing: 0.0% (0)\n- Unique: 8\n- Cardinality: 8 unique across 8 observed values (100.0% uniqueness); 1.00 records/value (min 1, max 1); 0 missing (0.0%)\n- Recommended aggregations: None\n- Warning [low]: Potential temporal gap (see Analytical warnings)\n\n<details>\n<summary>Inference evidence</summary>\n\n- 8 distinct non-null values across 8 rows\n- Column has a datetime dtype\n\n</details>\n\n### temperature_c\n\n**float64** (numeric) · **measure** (confidence 0.62)\n\n- Missing: 0.0% (0)\n- Unique: 5\n- Cardinality: 5 unique across 8 observed values (62.5% uniqueness); 1.60 records/value (min 1, max 3); 0 missing (0.0%)\n- Recommended aggregations: SUM, MEAN (SUM only for additive quantities / MEAN for roughly symmetric values)\n- Useful operations: MEDIAN\n\n<details>\n<summary>Inference evidence</summary>\n\n- Column has a numeric dtype\n- Floating-point values are consistent with a quantitative measure\n- Numeric values exhibit non-zero dispersion\n\n</details>\n\n\n## Analytical warnings\n\n- **Potential temporal gap** (low): recorded_at has a possible temporal gap relative to an inferred 1 day cadence.\n  - Basis: 1 timestamp(s) may be absent relative to an inferred 1 day cadence\n  - Implication: The interval may reflect missing observations or a normal pause in data collection.\n  - Suggested: Confirm the expected sampling schedule before treating the interval as missing data.",
+      "json": {
+        "candidate_keys": [],
+        "columns": [
+          {
+            "cardinality": {
+              "average_records_per_value": 1.0,
+              "constancy": null,
+              "maximum_records_per_value": 1,
+              "minimum_records_per_value": 1,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "observed_count": 8,
+              "row_count": 8,
+              "unique_count": 8,
+              "uniqueness_ratio": 1.0
+            },
+            "categories": null,
+            "dtype": "datetime64[us]",
+            "logical_type": "temporal",
+            "name": "recorded_at",
+            "recommendations": [],
+            "relationships": [
+              {
+                "confidence": 0.94,
+                "confidence_components": {
+                  "coverage": 1.0,
+                  "coverage_contribution": 0.2,
+                  "coverage_weight": 0.2,
+                  "generalization": 0.82,
+                  "generalization_contribution": 0.164,
+                  "generalization_weight": 0.2,
+                  "semantic_support": 0.86,
+                  "semantic_support_contribution": 0.129,
+                  "semantic_support_weight": 0.15,
+                  "uniqueness": 1.0,
+                  "uniqueness_contribution": 0.45,
+                  "uniqueness_weight": 0.45
+                },
+                "evidence": [
+                  {
+                    "code": "unique_temporal_observations",
+                    "details": {
+                      "distinct_count": 8,
+                      "row_count": 8,
+                      "uniqueness_rate": 1.0
+                    },
+                    "statement": "8 distinct temporal values across 8 rows"
+                  }
+                ],
+                "evidence_strength": 1.0,
+                "kind": "identifies_observations",
+                "related_columns": [],
+                "semantic_confidence": 0.94
+              },
+              {
+                "confidence": 0.96,
+                "confidence_components": {
+                  "coverage": 1.0,
+                  "coverage_contribution": 0.2,
+                  "coverage_weight": 0.2,
+                  "datetime_type": 1.0,
+                  "datetime_type_contribution": 0.55,
+                  "datetime_type_weight": 0.55,
+                  "generalization": 0.82,
+                  "generalization_contribution": 0.12299999999999998,
+                  "generalization_weight": 0.15,
+                  "semantic_support": 0.86,
+                  "semantic_support_contribution": 0.08600000000000001,
+                  "semantic_support_weight": 0.1
+                },
+                "evidence": [
+                  {
+                    "code": "temporal_observation_attribute",
+                    "details": {
+                      "missing_count": 0,
+                      "observed_count": 8
+                    },
+                    "statement": "datetime-typed column with 8 non-missing values"
+                  }
+                ],
+                "evidence_strength": 1.0,
+                "kind": "temporal_attribute",
+                "related_columns": [
+                  "recorded_at"
+                ],
+                "semantic_confidence": 0.96
+              }
+            ],
+            "semantic": {
+              "confidence": 0.86,
+              "evidence": [
+                {
+                  "code": "mostly_unique",
+                  "details": {
+                    "distinct_count": 8,
+                    "distinct_rate": 1.0,
+                    "row_count": 8
+                  },
+                  "statement": "8 distinct non-null values across 8 rows"
+                },
+                {
+                  "code": "datetime_dtype",
+                  "details": {},
+                  "statement": "Column has a datetime dtype"
+                }
+              ],
+              "role": "temporal"
+            },
+            "statistics": {
+              "date_range": null,
+              "distinct_count": 8,
+              "distinct_rate": 1.0,
+              "maximum": null,
+              "mean": null,
+              "median": null,
+              "minimum": null,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "negative_count": null,
+              "quantiles": {},
+              "skewness": null,
+              "standard_deviation": null,
+              "top_frequencies": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "top_values": [],
+              "zero_count": null
+            },
+            "warnings": [
+              {
+                "code": "potential_temporal_gap",
+                "evidence": [
+                  {
+                    "code": "temporal_gap",
+                    "details": {
+                      "examples_omitted": 0,
+                      "missing_intervals": 1
+                    },
+                    "statement": "1 timestamp(s) may be absent relative to an inferred 1 day cadence"
+                  }
+                ],
+                "implication": "The interval may reflect missing observations or a normal pause in data collection.",
+                "message": "recorded_at has a possible temporal gap relative to an inferred 1 day cadence.",
+                "recommendation": "Confirm the expected sampling schedule before treating the interval as missing data.",
+                "severity": "low",
+                "title": "Potential temporal gap"
+              }
+            ]
+          },
+          {
+            "cardinality": {
+              "average_records_per_value": 1.6,
+              "constancy": null,
+              "maximum_records_per_value": 3,
+              "minimum_records_per_value": 1,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "observed_count": 8,
+              "row_count": 8,
+              "unique_count": 5,
+              "uniqueness_ratio": 0.625
+            },
+            "categories": null,
+            "dtype": "float64",
+            "logical_type": "numeric",
+            "name": "temperature_c",
+            "recommendations": [
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 1.246423454758225
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  }
+                ],
+                "operation": "SUM",
+                "rationale": "SUM is a reasonable starting point for additive quantities to measure total volume across observations."
+              },
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 1.246423454758225
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  }
+                ],
+                "operation": "MEAN",
+                "rationale": "MEAN is a reasonable starting point for estimating typical values across observations when the distribution is relatively symmetric."
+              },
+              {
+                "disposition": "useful",
+                "evidence": [
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 1.246423454758225
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  }
+                ],
+                "operation": "MEDIAN",
+                "rationale": "MEDIAN is useful for central tendency, especially when the distribution may be skewed or contain extreme values."
+              },
+              {
+                "disposition": "valid",
+                "evidence": [
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 1.246423454758225
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  }
+                ],
+                "operation": "MIN",
+                "rationale": "MIN is valid for observing lower bounds across observations."
+              },
+              {
+                "disposition": "valid",
+                "evidence": [
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 1.246423454758225
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  }
+                ],
+                "operation": "MAX",
+                "rationale": "MAX is valid for observing upper bounds across observations."
+              }
+            ],
+            "relationships": [
+              {
+                "confidence": 0.9,
+                "confidence_components": {
+                  "coverage": 1.0,
+                  "coverage_contribution": 0.2,
+                  "coverage_weight": 0.2,
+                  "generalization": 0.82,
+                  "generalization_contribution": 0.12299999999999998,
+                  "generalization_weight": 0.15,
+                  "numeric_type": 1.0,
+                  "numeric_type_contribution": 0.45,
+                  "numeric_type_weight": 0.45,
+                  "semantic_support": 0.62,
+                  "semantic_support_contribution": 0.124,
+                  "semantic_support_weight": 0.2
+                },
+                "evidence": [
+                  {
+                    "code": "numeric_measure_at_observation_grain",
+                    "details": {
+                      "grain": [],
+                      "observed_count": 8
+                    },
+                    "statement": "numeric column observed across 8 non-missing rows"
+                  }
+                ],
+                "evidence_strength": 1.0,
+                "kind": "measure_at_grain",
+                "related_columns": [],
+                "semantic_confidence": 0.9
+              }
+            ],
+            "semantic": {
+              "confidence": 0.62,
+              "evidence": [
+                {
+                  "code": "numeric_type",
+                  "details": {},
+                  "statement": "Column has a numeric dtype"
+                },
+                {
+                  "code": "floating_point_type",
+                  "details": {},
+                  "statement": "Floating-point values are consistent with a quantitative measure"
+                },
+                {
+                  "code": "numeric_value_variability",
+                  "details": {
+                    "standard_deviation": 1.246423454758225
+                  },
+                  "statement": "Numeric values exhibit non-zero dispersion"
+                }
+              ],
+              "role": "measure"
+            },
+            "statistics": {
+              "date_range": null,
+              "distinct_count": 5,
+              "distinct_rate": 0.625,
+              "maximum": null,
+              "mean": 17.125,
+              "median": 17.0,
+              "minimum": null,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "negative_count": 0,
+              "quantiles": {
+                "0.25": 16.75,
+                "0.5": 17.0,
+                "0.75": 18.0
+              },
+              "skewness": -0.30431900441183773,
+              "standard_deviation": 1.246423454758225,
+              "top_frequencies": [
+                3,
+                2,
+                1,
+                1,
+                1
+              ],
+              "top_values": [],
+              "zero_count": 0
+            },
+            "warnings": []
+          }
+        ],
+        "grain": {
+          "columns": [
+            "recorded_at"
+          ],
+          "confidence": 0.67,
+          "evidence": [
+            {
+              "code": "unique_temporal_observations",
+              "details": {
+                "distinct_count": 8,
+                "row_count": 8,
+                "uniqueness_rate": 1.0
+              },
+              "statement": "8 distinct temporal values across 8 rows"
+            }
+          ],
+          "label": "recorded_at",
+          "status": "estimated"
+        },
+        "metrics": [
+          {
+            "caveats": [],
+            "columns": [
+              "temperature_c"
+            ],
+            "confidence": 0.77,
+            "evidence": [
+              {
+                "code": "additive_measure_role",
+                "details": {
+                  "missing_count": 0,
+                  "observed_count": 8,
+                  "semantic_confidence": 0.62
+                },
+                "statement": "temperature_c is an additive measure with recommended SUM aggregation"
+              }
+            ],
+            "kind": "measure_total",
+            "label": "Total temperature c",
+            "name": "total_temperature_c",
+            "rationale": "Sums additive measure temperature_c across observed rows.",
+            "sql": "SUM(temperature_c)"
+          }
+        ],
+        "profile": {
+          "column_count": 2,
+          "duplicate_row_count": 0,
+          "duplicate_row_rate": 0.0,
+          "exact_row_limit_exceeded": false,
+          "index": null,
+          "row_count": 8
+        },
+        "relationships": [],
+        "schema_version": "2",
+        "warnings": [
+          {
+            "code": "potential_temporal_gap",
+            "evidence": [
+              {
+                "code": "temporal_gap",
+                "details": {
+                  "examples_omitted": 0,
+                  "missing_intervals": 1
+                },
+                "statement": "1 timestamp(s) may be absent relative to an inferred 1 day cadence"
+              }
+            ],
+            "implication": "The interval may reflect missing observations or a normal pause in data collection.",
+            "message": "recorded_at has a possible temporal gap relative to an inferred 1 day cadence.",
+            "recommendation": "Confirm the expected sampling schedule before treating the interval as missing data.",
+            "severity": "low",
+            "title": "Potential temporal gap"
+          }
+        ]
+      },
+      "ai": "DATASET\n8 rows × 2 columns\nConfidence percentages are heuristic scores, not probabilities.\n\nGRAIN\nrecorded_at · candidate temporal observation grain · 67% confidence\n\nCOLUMN ROLES\n- recorded_at: temporal dimension (86% confidence)\n- temperature_c: numeric measure (62% confidence)\n\nWARNINGS\n⚠ recorded_at has a possible temporal gap relative to an inferred 1 day cadence. · 1 timestamp(s) may be absent relative to an inferred 1 day cadence\n\nRELATIONSHIPS\n- recorded_at appears to uniquely identify observations (8/8 values distinct; 100% uniqueness evidence; 94% confidence)\n- recorded_at is a temporal attribute associated with observations (datetime-typed column with 8 non-missing values; 96% confidence)\n- temperature_c is a quantitative measure at the observed record grain (numeric column observed across 8 non-missing rows; 90% confidence)\n\nCARDINALITY\n- recorded_at: 8 unique / 8 rows (100% distinct values / non-missing rows); 8 non-missing; 0 missing (0%); average 1.00 records/value (min 1, max 1)\n- temperature_c: 5 unique / 8 rows (62% distinct values / non-missing rows); 8 non-missing; 0 missing (0%); average 1.60 records/value (min 1, max 3)\n\nMETRICS\n- total_temperature_c (77% confidence): SUM(temperature_c) · Sums additive measure temperature_c across observed rows.\n\nCOLUMNS\n\nrecorded_at\ndatetime64[us] · temporal · 86% confidence\nMissing 0% · Unique 8\nAggregations: —\n\ntemperature_c\nfloat64 · measure · 62% confidence\nMissing 0% · Unique 5\nAggregations: SUM · MEAN (SUM only for additive quantities / MEAN for roughly symmetric values)\nAggregation basis: Column has a numeric dtype · Floating-point values are consistent with a quantitative measure\nUseful operations: MEDIAN"
+    },
+    {
+      "id": "transactions",
+      "title": "Financial transactions",
+      "problem": "Which count describes accounts, and what does a negative amount mean?",
+      "interpretation": "Transaction IDs are unique across all four rows. Two distinct account IDs support separate counts for transactions and accounts.",
+      "limitation": "The negative amount could indicate a refund or adjustment. The sign alone cannot distinguish them.",
+      "columns": [
+        "transaction_id",
+        "account_id",
+        "amount"
+      ],
+      "rows": [
+        [
+          201,
+          11,
+          48.0
+        ],
+        [
+          202,
+          11,
+          -12.0
+        ],
+        [
+          203,
+          12,
+          25.0
+        ],
+        [
+          204,
+          12,
+          75.0
+        ]
+      ],
+      "code": "import pandas as pd\nfrom oribi import inspect\n\ndf = pd.DataFrame({\n    \"transaction_id\": [201, 202, 203, 204],\n    \"account_id\": [11, 11, 12, 12],\n    \"amount\": [48.0, -12.0, 25.0, 75.0],\n})\n\ncontext = inspect(df)\nprint(context.summary())",
+      "summary": "Dataset: 4 rows × 3 columns. Likely grain: transaction_id (confidence 0.50). 2 analytical warning(s) detected. Key findings: [medium] account_id has 2 distinct values across rows and may identify repeated entities. · [low] 1 negative values were observed in likely measure amount.",
+      "markdown": "# Dataset context\n\n## Dataset summary\n\n- Rows: 4\n- Columns: 3\n- Duplicate rows: 0\n\n## Grain\n\n**transaction_id** · candidate observation grain · confidence 50%\n\n<details>\n<summary>Grain inference evidence</summary>\n\n- 4 distinct values across 4 rows\n\n</details>\n\n## Column roles\n\n- **account_id**: identifier candidate (78% confidence)\n- **amount**: numeric measure (76% confidence)\n- **transaction_id**: identifier candidate (78% confidence)\n\n## Relationships\n\n- **account_id** groups observations (100.0% of observed transaction_id values map to one account_id value; 4 entity values occur across 2 groups; 100% evidence strength; 83% confidence).\n- **amount** is a quantitative measure at the observed record grain (numeric column observed across 4 non-missing rows; 100% evidence strength; 92% confidence).\n- **transaction_id** appears to identify observations (4 distinct values across 4 rows; 100% evidence strength; 92% confidence).\n- **account_id → transaction_id: one_to_many** (100.0% of observed transaction_id values map to one account_id value; 4 entity values occur across 2 groups · 100.0% coverage · 83% confidence · average 2.00 transaction_id values per account_id)\n\n## Analytical metrics\n\n- **Account count** (account_count · entity_count · 86% confidence): COUNT(DISTINCT account_id)\n  - Rationale: Counts distinct account_id entities rather than rows because account_id repeats across observations.\n  - Basis: account_id has an identifier role with 2 distinct values\n- **Transaction count** (transaction_count · entity_count · 86% confidence): COUNT(DISTINCT transaction_id)\n  - Rationale: Counts distinct transaction_id entities across observed rows.\n  - Basis: transaction_id has an identifier role with 4 distinct values\n- **Total amount** (total_amount · measure_total · 85% confidence): SUM(amount)\n  - Rationale: Sums additive measure amount across observed rows.\n  - Basis: amount is an additive measure with recommended SUM aggregation\n  - Caveat: amount contains negative values; confirm refunds or adjustments before summing.\n- **Amount per account** (amount_per_account · measure_per_entity · 86% confidence): SUM(amount) / NULLIF(COUNT(DISTINCT account_id), 0)\n  - Rationale: Computes total amount per distinct account_id using NULLIF to avoid division by zero.\n  - Basis: Combines additive measure amount with identifier account_id (2 distinct entities)\n  - Caveat: amount contains negative values; confirm refunds or adjustments before summing.\n- **Amount per transaction** (amount_per_transaction · measure_per_entity · 86% confidence): SUM(amount) / NULLIF(COUNT(DISTINCT transaction_id), 0)\n  - Rationale: Computes total amount per distinct transaction_id using NULLIF to avoid division by zero.\n  - Basis: Combines additive measure amount with identifier transaction_id (4 distinct entities)\n  - Caveat: amount contains negative values; confirm refunds or adjustments before summing.\n- **Transactions per account** (transactions_per_account · entity_ratio · 85% confidence): 1.0 \\* COUNT(DISTINCT transaction_id) / NULLIF(COUNT(DISTINCT account_id), 0)\n  - Rationale: Measures average distinct transaction_id entities per distinct account_id based on the observed one-to-many relationship.\n  - Basis: Observed mapping from account_id to transaction_id\n\n## Columns\n\n### transaction_id\n\n**int64** (numeric) · **identifier** (confidence 0.78)\n\n- Missing: 0.0% (0)\n- Unique: 4\n- Cardinality: 4 unique across 4 observed values (100.0% uniqueness); 1.00 records/value (min 1, max 1); 0 missing (0.0%)\n- Recommended aggregations: COUNT DISTINCT\n- Inappropriate aggregations: SUM, MEAN\n\n<details>\n<summary>Inference evidence</summary>\n\n- Column name strongly suggests an identifier\n- Observed 4 distinct non-missing values\n- 4 distinct non-null values across 4 rows\n- Column has a numeric dtype\n\n</details>\n\n### account_id\n\n**int64** (numeric) · **identifier** (confidence 0.78)\n\n- Missing: 0.0% (0)\n- Unique: 2\n- Cardinality: 2 unique across 4 observed values (50.0% uniqueness); 2.00 records/value (min 2, max 2); 0 missing (0.0%)\n- Recommended aggregations: COUNT DISTINCT\n- Inappropriate aggregations: SUM, MEAN\n- Warning [medium]: Identifier-like column is not unique (see Analytical warnings)\n\n<details>\n<summary>Inference evidence</summary>\n\n- Column name strongly suggests an identifier\n- Observed 2 distinct non-missing values\n- Column has a numeric dtype\n- Numeric values have low cardinality\n\n</details>\n\n### amount\n\n**float64** (numeric) · **measure** (confidence 0.76)\n\n- Missing: 0.0% (0)\n- Unique: 4\n- Cardinality: 4 unique across 4 observed values (100.0% uniqueness); 1.00 records/value (min 1, max 1); 0 missing (0.0%)\n- Recommended aggregations: SUM, MEAN (SUM only for additive quantities / MEAN for roughly symmetric values)\n- Useful operations: MEDIAN\n- Warning [low]: Negative values in amount (see Analytical warnings)\n\n<details>\n<summary>Inference evidence</summary>\n\n- 4 distinct non-null values across 4 rows\n- Column has a numeric dtype\n- Column name supports a quantitative measure\n- Floating-point values are consistent with a quantitative measure\n- Negative numeric values are consistent with signed measurements\n- Numeric values exhibit non-zero dispersion\n- Floating-point or negative values conflict with entity identity\n\n</details>\n\n\n## Analytical warnings\n\n- **Identifier-like column is not unique** (medium): account_id has 2 distinct values across rows and may identify repeated entities.\n  - Basis: Column name strongly suggests an identifier\n  - Implication: Row counts measure record occurrences rather than unique entities; when identifiers repeat across rows, counting rows overcounts entities.\n  - Suggested: Use COUNT DISTINCT when counting unique entities, as row counts and entity counts represent different measurements.\n- **Negative values in amount** (low): 1 negative values were observed in likely measure amount.\n  - Basis: 1 values are below zero\n  - Implication: Negative values may represent refunds, reversals, or data issues.\n  - Suggested: Check domain meaning before filtering negative values.",
+      "json": {
+        "candidate_keys": [
+          {
+            "columns": [
+              "transaction_id"
+            ],
+            "confidence": 0.5,
+            "duplicate_count": 0,
+            "evidence": [
+              {
+                "code": "single_column_uniqueness",
+                "details": {
+                  "distinct_count": 4,
+                  "duplicate_count": 0,
+                  "missing_count": 0,
+                  "row_count": 4,
+                  "verified_unique": true
+                },
+                "statement": "4 distinct values across 4 rows"
+              }
+            ],
+            "kind": "single",
+            "missing_count": 0,
+            "uniqueness_rate": 1.0,
+            "verified_unique": true
+          }
+        ],
+        "columns": [
+          {
+            "cardinality": {
+              "average_records_per_value": 1.0,
+              "constancy": null,
+              "maximum_records_per_value": 1,
+              "minimum_records_per_value": 1,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "observed_count": 4,
+              "row_count": 4,
+              "unique_count": 4,
+              "uniqueness_ratio": 1.0
+            },
+            "categories": null,
+            "dtype": "int64",
+            "logical_type": "numeric",
+            "name": "transaction_id",
+            "recommendations": [
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 4,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 4 distinct non-missing values"
+                  },
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  }
+                ],
+                "operation": "COUNT DISTINCT",
+                "rationale": "Distinct counting is recommended for counting unique entities rather than summing or averaging identifier values."
+              },
+              {
+                "disposition": "not_applicable",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 4,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 4 distinct non-missing values"
+                  },
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  }
+                ],
+                "operation": "SUM",
+                "rationale": "Summing identifier values is inappropriate because identifiers represent entity labels rather than additive quantities."
+              },
+              {
+                "disposition": "not_applicable",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 4,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 4 distinct non-missing values"
+                  },
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  }
+                ],
+                "operation": "MEAN",
+                "rationale": "Averaging identifier values is inappropriate because identifiers represent entity labels rather than measurable quantities."
+              }
+            ],
+            "relationships": [
+              {
+                "confidence": 0.92,
+                "confidence_components": {
+                  "coverage": 1.0,
+                  "coverage_contribution": 0.2,
+                  "coverage_weight": 0.2,
+                  "generalization": 0.7749999999999999,
+                  "generalization_contribution": 0.155,
+                  "generalization_weight": 0.2,
+                  "semantic_support": 0.78,
+                  "semantic_support_contribution": 0.11699999999999999,
+                  "semantic_support_weight": 0.15,
+                  "uniqueness": 1.0,
+                  "uniqueness_contribution": 0.45,
+                  "uniqueness_weight": 0.45
+                },
+                "evidence": [
+                  {
+                    "code": "single_column_uniqueness",
+                    "details": {
+                      "distinct_count": 4,
+                      "duplicate_count": 0,
+                      "missing_count": 0,
+                      "row_count": 4,
+                      "verified_unique": true
+                    },
+                    "statement": "4 distinct values across 4 rows"
+                  }
+                ],
+                "evidence_strength": 1.0,
+                "kind": "identifies_observations",
+                "related_columns": [],
+                "semantic_confidence": 0.92
+              }
+            ],
+            "semantic": {
+              "confidence": 0.78,
+              "evidence": [
+                {
+                  "code": "name_identifier_hint",
+                  "details": {},
+                  "statement": "Column name strongly suggests an identifier"
+                },
+                {
+                  "code": "identifier_value_variation",
+                  "details": {
+                    "distinct_count": 4,
+                    "row_count": 4
+                  },
+                  "statement": "Observed 4 distinct non-missing values"
+                },
+                {
+                  "code": "mostly_unique",
+                  "details": {
+                    "distinct_count": 4,
+                    "distinct_rate": 1.0,
+                    "row_count": 4
+                  },
+                  "statement": "4 distinct non-null values across 4 rows"
+                },
+                {
+                  "code": "numeric_type",
+                  "details": {},
+                  "statement": "Column has a numeric dtype"
+                }
+              ],
+              "role": "identifier"
+            },
+            "statistics": {
+              "date_range": null,
+              "distinct_count": 4,
+              "distinct_rate": 1.0,
+              "maximum": null,
+              "mean": 202.5,
+              "median": 202.5,
+              "minimum": null,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "negative_count": 0,
+              "quantiles": {
+                "0.25": 201.75,
+                "0.5": 202.5,
+                "0.75": 203.25
+              },
+              "skewness": 0.0,
+              "standard_deviation": 1.2909944487358056,
+              "top_frequencies": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "top_values": [],
+              "zero_count": 0
+            },
+            "warnings": []
+          },
+          {
+            "cardinality": {
+              "average_records_per_value": 2.0,
+              "constancy": null,
+              "maximum_records_per_value": 2,
+              "minimum_records_per_value": 2,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "observed_count": 4,
+              "row_count": 4,
+              "unique_count": 2,
+              "uniqueness_ratio": 0.5
+            },
+            "categories": null,
+            "dtype": "int64",
+            "logical_type": "numeric",
+            "name": "account_id",
+            "recommendations": [
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "operation": "COUNT DISTINCT",
+                "rationale": "Distinct counting is recommended to count unique entities because repeated identifier values cause row counts to exceed entity counts."
+              },
+              {
+                "disposition": "not_applicable",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "operation": "SUM",
+                "rationale": "Summing identifier values is inappropriate because identifiers represent entity labels rather than additive quantities."
+              },
+              {
+                "disposition": "not_applicable",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "operation": "MEAN",
+                "rationale": "Averaging identifier values is inappropriate because identifiers represent entity labels rather than measurable quantities."
+              }
+            ],
+            "relationships": [
+              {
+                "confidence": 0.83,
+                "confidence_components": {},
+                "evidence": [
+                  {
+                    "code": "entity_group_mapping",
+                    "details": {
+                      "average_entities_per_group": 2.0,
+                      "coverage": 1.0,
+                      "entity_distinct": 4,
+                      "group_distinct": 2,
+                      "maximum_entities_per_group": 2,
+                      "minimum_entities_per_group": 2,
+                      "missing_pair_count": 0,
+                      "paired_row_count": 4
+                    },
+                    "statement": "100.0% of observed transaction_id values map to one account_id value; 4 entity values occur across 2 groups"
+                  }
+                ],
+                "evidence_strength": 1.0,
+                "kind": "groups_observations",
+                "related_columns": [
+                  "transaction_id"
+                ],
+                "semantic_confidence": 0.83
+              }
+            ],
+            "semantic": {
+              "confidence": 0.78,
+              "evidence": [
+                {
+                  "code": "name_identifier_hint",
+                  "details": {},
+                  "statement": "Column name strongly suggests an identifier"
+                },
+                {
+                  "code": "identifier_value_variation",
+                  "details": {
+                    "distinct_count": 2,
+                    "row_count": 4
+                  },
+                  "statement": "Observed 2 distinct non-missing values"
+                },
+                {
+                  "code": "numeric_type",
+                  "details": {},
+                  "statement": "Column has a numeric dtype"
+                },
+                {
+                  "code": "low_cardinality_numeric",
+                  "details": {},
+                  "statement": "Numeric values have low cardinality"
+                }
+              ],
+              "role": "identifier"
+            },
+            "statistics": {
+              "date_range": null,
+              "distinct_count": 2,
+              "distinct_rate": 0.5,
+              "maximum": null,
+              "mean": 11.5,
+              "median": 11.5,
+              "minimum": null,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "negative_count": 0,
+              "quantiles": {
+                "0.25": 11.0,
+                "0.5": 11.5,
+                "0.75": 12.0
+              },
+              "skewness": 0.0,
+              "standard_deviation": 0.5773502691896257,
+              "top_frequencies": [
+                2,
+                2
+              ],
+              "top_values": [],
+              "zero_count": 0
+            },
+            "warnings": [
+              {
+                "code": "non_unique_identifier",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 2,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 2 distinct non-missing values"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "low_cardinality_numeric",
+                    "details": {},
+                    "statement": "Numeric values have low cardinality"
+                  }
+                ],
+                "implication": "Row counts measure record occurrences rather than unique entities; when identifiers repeat across rows, counting rows overcounts entities.",
+                "message": "account_id has 2 distinct values across rows and may identify repeated entities.",
+                "recommendation": "Use COUNT DISTINCT when counting unique entities, as row counts and entity counts represent different measurements.",
+                "severity": "medium",
+                "title": "Identifier-like column is not unique"
+              }
+            ]
+          },
+          {
+            "cardinality": {
+              "average_records_per_value": 1.0,
+              "constancy": null,
+              "maximum_records_per_value": 1,
+              "minimum_records_per_value": 1,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "observed_count": 4,
+              "row_count": 4,
+              "unique_count": 4,
+              "uniqueness_ratio": 1.0
+            },
+            "categories": null,
+            "dtype": "float64",
+            "logical_type": "numeric",
+            "name": "amount",
+            "recommendations": [
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "name_measure_hint",
+                    "details": {},
+                    "statement": "Column name supports a quantitative measure"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "negative_numeric_values",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "Negative numeric values are consistent with signed measurements"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 36.851051545376556
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  },
+                  {
+                    "code": "non_identifier_numeric_domain",
+                    "details": {},
+                    "statement": "Floating-point or negative values conflict with entity identity"
+                  }
+                ],
+                "operation": "SUM",
+                "rationale": "SUM is a reasonable starting point for additive quantities to measure total volume across observations."
+              },
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "name_measure_hint",
+                    "details": {},
+                    "statement": "Column name supports a quantitative measure"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "negative_numeric_values",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "Negative numeric values are consistent with signed measurements"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 36.851051545376556
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  },
+                  {
+                    "code": "non_identifier_numeric_domain",
+                    "details": {},
+                    "statement": "Floating-point or negative values conflict with entity identity"
+                  }
+                ],
+                "operation": "MEAN",
+                "rationale": "MEAN is a reasonable starting point for estimating typical values across observations when the distribution is relatively symmetric."
+              },
+              {
+                "disposition": "useful",
+                "evidence": [
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "name_measure_hint",
+                    "details": {},
+                    "statement": "Column name supports a quantitative measure"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "negative_numeric_values",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "Negative numeric values are consistent with signed measurements"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 36.851051545376556
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  },
+                  {
+                    "code": "non_identifier_numeric_domain",
+                    "details": {},
+                    "statement": "Floating-point or negative values conflict with entity identity"
+                  }
+                ],
+                "operation": "MEDIAN",
+                "rationale": "MEDIAN is useful for central tendency, especially when the distribution may be skewed or contain extreme values."
+              },
+              {
+                "disposition": "valid",
+                "evidence": [
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "name_measure_hint",
+                    "details": {},
+                    "statement": "Column name supports a quantitative measure"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "negative_numeric_values",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "Negative numeric values are consistent with signed measurements"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 36.851051545376556
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  },
+                  {
+                    "code": "non_identifier_numeric_domain",
+                    "details": {},
+                    "statement": "Floating-point or negative values conflict with entity identity"
+                  }
+                ],
+                "operation": "MIN",
+                "rationale": "MIN is valid for observing lower bounds across observations."
+              },
+              {
+                "disposition": "valid",
+                "evidence": [
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  },
+                  {
+                    "code": "name_measure_hint",
+                    "details": {},
+                    "statement": "Column name supports a quantitative measure"
+                  },
+                  {
+                    "code": "floating_point_type",
+                    "details": {},
+                    "statement": "Floating-point values are consistent with a quantitative measure"
+                  },
+                  {
+                    "code": "negative_numeric_values",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "Negative numeric values are consistent with signed measurements"
+                  },
+                  {
+                    "code": "numeric_value_variability",
+                    "details": {
+                      "standard_deviation": 36.851051545376556
+                    },
+                    "statement": "Numeric values exhibit non-zero dispersion"
+                  },
+                  {
+                    "code": "non_identifier_numeric_domain",
+                    "details": {},
+                    "statement": "Floating-point or negative values conflict with entity identity"
+                  }
+                ],
+                "operation": "MAX",
+                "rationale": "MAX is valid for observing upper bounds across observations."
+              }
+            ],
+            "relationships": [
+              {
+                "confidence": 0.92,
+                "confidence_components": {
+                  "coverage": 1.0,
+                  "coverage_contribution": 0.2,
+                  "coverage_weight": 0.2,
+                  "generalization": 0.7749999999999999,
+                  "generalization_contribution": 0.11624999999999998,
+                  "generalization_weight": 0.15,
+                  "numeric_type": 1.0,
+                  "numeric_type_contribution": 0.45,
+                  "numeric_type_weight": 0.45,
+                  "semantic_support": 0.76,
+                  "semantic_support_contribution": 0.15200000000000002,
+                  "semantic_support_weight": 0.2
+                },
+                "evidence": [
+                  {
+                    "code": "numeric_measure_at_observation_grain",
+                    "details": {
+                      "grain": [],
+                      "observed_count": 4
+                    },
+                    "statement": "numeric column observed across 4 non-missing rows"
+                  }
+                ],
+                "evidence_strength": 1.0,
+                "kind": "measure_at_grain",
+                "related_columns": [],
+                "semantic_confidence": 0.92
+              }
+            ],
+            "semantic": {
+              "confidence": 0.76,
+              "evidence": [
+                {
+                  "code": "mostly_unique",
+                  "details": {
+                    "distinct_count": 4,
+                    "distinct_rate": 1.0,
+                    "row_count": 4
+                  },
+                  "statement": "4 distinct non-null values across 4 rows"
+                },
+                {
+                  "code": "numeric_type",
+                  "details": {},
+                  "statement": "Column has a numeric dtype"
+                },
+                {
+                  "code": "name_measure_hint",
+                  "details": {},
+                  "statement": "Column name supports a quantitative measure"
+                },
+                {
+                  "code": "floating_point_type",
+                  "details": {},
+                  "statement": "Floating-point values are consistent with a quantitative measure"
+                },
+                {
+                  "code": "negative_numeric_values",
+                  "details": {
+                    "negative_count": 1
+                  },
+                  "statement": "Negative numeric values are consistent with signed measurements"
+                },
+                {
+                  "code": "numeric_value_variability",
+                  "details": {
+                    "standard_deviation": 36.851051545376556
+                  },
+                  "statement": "Numeric values exhibit non-zero dispersion"
+                },
+                {
+                  "code": "non_identifier_numeric_domain",
+                  "details": {},
+                  "statement": "Floating-point or negative values conflict with entity identity"
+                }
+              ],
+              "role": "measure"
+            },
+            "statistics": {
+              "date_range": null,
+              "distinct_count": 4,
+              "distinct_rate": 1.0,
+              "maximum": null,
+              "mean": 34.0,
+              "median": 36.5,
+              "minimum": null,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "negative_count": 1,
+              "quantiles": {
+                "0.25": 15.75,
+                "0.5": 36.5,
+                "0.75": 54.75
+              },
+              "skewness": -0.35169242388346555,
+              "standard_deviation": 36.851051545376556,
+              "top_frequencies": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "top_values": [],
+              "zero_count": 0
+            },
+            "warnings": [
+              {
+                "code": "negative_measure_values",
+                "evidence": [
+                  {
+                    "code": "negative_count",
+                    "details": {
+                      "negative_count": 1
+                    },
+                    "statement": "1 values are below zero"
+                  }
+                ],
+                "implication": "Negative values may represent refunds, reversals, or data issues.",
+                "message": "1 negative values were observed in likely measure amount.",
+                "recommendation": "Check domain meaning before filtering negative values.",
+                "severity": "low",
+                "title": "Negative values in amount"
+              }
+            ]
+          }
+        ],
+        "grain": {
+          "columns": [
+            "transaction_id"
+          ],
+          "confidence": 0.5,
+          "evidence": [
+            {
+              "code": "single_column_uniqueness",
+              "details": {
+                "distinct_count": 4,
+                "duplicate_count": 0,
+                "missing_count": 0,
+                "row_count": 4,
+                "verified_unique": true
+              },
+              "statement": "4 distinct values across 4 rows"
+            }
+          ],
+          "label": "transaction_id",
+          "status": "estimated"
+        },
+        "metrics": [
+          {
+            "caveats": [],
+            "columns": [
+              "account_id"
+            ],
+            "confidence": 0.86,
+            "evidence": [
+              {
+                "code": "identifier_entity_role",
+                "details": {
+                  "distinct_count": 2,
+                  "observed_count": 4,
+                  "semantic_confidence": 0.78
+                },
+                "statement": "account_id has an identifier role with 2 distinct values"
+              },
+              {
+                "code": "repeated_entity_observations",
+                "details": {
+                  "distinct_count": 2,
+                  "observed_count": 4
+                },
+                "statement": "account_id repeats across rows (2 distinct across 4 observed rows)"
+              }
+            ],
+            "kind": "entity_count",
+            "label": "Account count",
+            "name": "account_count",
+            "rationale": "Counts distinct account_id entities rather than rows because account_id repeats across observations.",
+            "sql": "COUNT(DISTINCT account_id)"
+          },
+          {
+            "caveats": [],
+            "columns": [
+              "transaction_id"
+            ],
+            "confidence": 0.86,
+            "evidence": [
+              {
+                "code": "identifier_entity_role",
+                "details": {
+                  "distinct_count": 4,
+                  "observed_count": 4,
+                  "semantic_confidence": 0.78
+                },
+                "statement": "transaction_id has an identifier role with 4 distinct values"
+              },
+              {
+                "code": "entity_at_observation_grain",
+                "details": {
+                  "grain_confidence": 0.5
+                },
+                "statement": "transaction_id contributes to the estimated observation grain"
+              }
+            ],
+            "kind": "entity_count",
+            "label": "Transaction count",
+            "name": "transaction_count",
+            "rationale": "Counts distinct transaction_id entities across observed rows.",
+            "sql": "COUNT(DISTINCT transaction_id)"
+          },
+          {
+            "caveats": [
+              "amount contains negative values; confirm refunds or adjustments before summing."
+            ],
+            "columns": [
+              "amount"
+            ],
+            "confidence": 0.85,
+            "evidence": [
+              {
+                "code": "additive_measure_role",
+                "details": {
+                  "missing_count": 0,
+                  "observed_count": 4,
+                  "semantic_confidence": 0.76
+                },
+                "statement": "amount is an additive measure with recommended SUM aggregation"
+              }
+            ],
+            "kind": "measure_total",
+            "label": "Total amount",
+            "name": "total_amount",
+            "rationale": "Sums additive measure amount across observed rows.",
+            "sql": "SUM(amount)"
+          },
+          {
+            "caveats": [
+              "amount contains negative values; confirm refunds or adjustments before summing."
+            ],
+            "columns": [
+              "amount",
+              "account_id"
+            ],
+            "confidence": 0.86,
+            "evidence": [
+              {
+                "code": "additive_measure_and_entity",
+                "details": {
+                  "entity_distinct_count": 2,
+                  "entity_observed_count": 4,
+                  "measure_observed_count": 4
+                },
+                "statement": "Combines additive measure amount with identifier account_id (2 distinct entities)"
+              },
+              {
+                "code": "repeated_entity_observations",
+                "details": {
+                  "distinct_count": 2,
+                  "observed_count": 4
+                },
+                "statement": "account_id repeats across rows, so aggregating amount per distinct account_id avoids row-grain distortion"
+              },
+              {
+                "code": "entity_hierarchy_support",
+                "details": {
+                  "distinct_count": 2
+                },
+                "statement": "account_id participates in an observed one-to-many entity hierarchy"
+              }
+            ],
+            "kind": "measure_per_entity",
+            "label": "Amount per account",
+            "name": "amount_per_account",
+            "rationale": "Computes total amount per distinct account_id using NULLIF to avoid division by zero.",
+            "sql": "SUM(amount) / NULLIF(COUNT(DISTINCT account_id), 0)"
+          },
+          {
+            "caveats": [
+              "amount contains negative values; confirm refunds or adjustments before summing."
+            ],
+            "columns": [
+              "amount",
+              "transaction_id"
+            ],
+            "confidence": 0.86,
+            "evidence": [
+              {
+                "code": "additive_measure_and_entity",
+                "details": {
+                  "entity_distinct_count": 4,
+                  "entity_observed_count": 4,
+                  "measure_observed_count": 4
+                },
+                "statement": "Combines additive measure amount with identifier transaction_id (4 distinct entities)"
+              },
+              {
+                "code": "entity_at_observation_grain",
+                "details": {
+                  "grain_confidence": 0.5
+                },
+                "statement": "transaction_id participates in the inferred observation grain"
+              },
+              {
+                "code": "entity_hierarchy_support",
+                "details": {
+                  "distinct_count": 4
+                },
+                "statement": "transaction_id participates in an observed one-to-many entity hierarchy"
+              }
+            ],
+            "kind": "measure_per_entity",
+            "label": "Amount per transaction",
+            "name": "amount_per_transaction",
+            "rationale": "Computes total amount per distinct transaction_id using NULLIF to avoid division by zero.",
+            "sql": "SUM(amount) / NULLIF(COUNT(DISTINCT transaction_id), 0)"
+          },
+          {
+            "caveats": [],
+            "columns": [
+              "transaction_id",
+              "account_id"
+            ],
+            "confidence": 0.85,
+            "evidence": [
+              {
+                "code": "one_to_many_entity_hierarchy",
+                "details": {
+                  "coverage": 1.0,
+                  "entity_distinct_count": 4,
+                  "group_distinct_count": 2,
+                  "relationship_confidence": 0.83
+                },
+                "statement": "Observed mapping from account_id to transaction_id"
+              }
+            ],
+            "kind": "entity_ratio",
+            "label": "Transactions per account",
+            "name": "transactions_per_account",
+            "rationale": "Measures average distinct transaction_id entities per distinct account_id based on the observed one-to-many relationship.",
+            "sql": "1.0 * COUNT(DISTINCT transaction_id) / NULLIF(COUNT(DISTINCT account_id), 0)"
+          }
+        ],
+        "profile": {
+          "column_count": 3,
+          "duplicate_row_count": 0,
+          "duplicate_row_rate": 0.0,
+          "exact_row_limit_exceeded": false,
+          "index": null,
+          "row_count": 4
+        },
+        "relationships": [
+          {
+            "affected_groups": 0,
+            "confidence": 0.83,
+            "confidence_components": {
+              "generalization": 0.7749999999999999,
+              "generalization_contribution": 0.155,
+              "generalization_weight": 0.2,
+              "group_reuse": 0.5,
+              "group_reuse_contribution": 0.125,
+              "group_reuse_weight": 0.25,
+              "mapping_coverage": 1.0,
+              "mapping_coverage_contribution": 0.55,
+              "mapping_coverage_weight": 0.55
+            },
+            "coverage": 1.0,
+            "evidence": [
+              {
+                "code": "entity_group_mapping",
+                "details": {
+                  "average_entities_per_group": 2.0,
+                  "coverage": 1.0,
+                  "entity_distinct": 4,
+                  "group_distinct": 2,
+                  "maximum_entities_per_group": 2,
+                  "minimum_entities_per_group": 2,
+                  "missing_pair_count": 0,
+                  "paired_row_count": 4
+                },
+                "statement": "100.0% of observed transaction_id values map to one account_id value; 4 entity values occur across 2 groups"
+              }
+            ],
+            "kind": "one_to_many",
+            "mapping_cardinality": "one_to_many",
+            "missing_pair_count": 0,
+            "paired_row_count": 4,
+            "semantic_confidence": 0.83,
+            "source_column": "account_id",
+            "target_column": "transaction_id",
+            "violation_count": 0
+          }
+        ],
+        "schema_version": "2",
+        "warnings": [
+          {
+            "code": "non_unique_identifier",
+            "evidence": [
+              {
+                "code": "name_identifier_hint",
+                "details": {},
+                "statement": "Column name strongly suggests an identifier"
+              },
+              {
+                "code": "identifier_value_variation",
+                "details": {
+                  "distinct_count": 2,
+                  "row_count": 4
+                },
+                "statement": "Observed 2 distinct non-missing values"
+              },
+              {
+                "code": "numeric_type",
+                "details": {},
+                "statement": "Column has a numeric dtype"
+              },
+              {
+                "code": "low_cardinality_numeric",
+                "details": {},
+                "statement": "Numeric values have low cardinality"
+              }
+            ],
+            "implication": "Row counts measure record occurrences rather than unique entities; when identifiers repeat across rows, counting rows overcounts entities.",
+            "message": "account_id has 2 distinct values across rows and may identify repeated entities.",
+            "recommendation": "Use COUNT DISTINCT when counting unique entities, as row counts and entity counts represent different measurements.",
+            "severity": "medium",
+            "title": "Identifier-like column is not unique"
+          },
+          {
+            "code": "negative_measure_values",
+            "evidence": [
+              {
+                "code": "negative_count",
+                "details": {
+                  "negative_count": 1
+                },
+                "statement": "1 values are below zero"
+              }
+            ],
+            "implication": "Negative values may represent refunds, reversals, or data issues.",
+            "message": "1 negative values were observed in likely measure amount.",
+            "recommendation": "Check domain meaning before filtering negative values.",
+            "severity": "low",
+            "title": "Negative values in amount"
+          }
+        ]
+      },
+      "ai": "DATASET\n4 rows × 3 columns\n\nGRAIN\ntransaction_id · candidate observation grain · 50% confidence\n\nCOLUMNS\n- account_id: int64/identifier\n- amount: float64/measure\n- transaction_id: int64/identifier\n\nWARNINGS\n⚠ account_id has 2 distinct values across rows and may identify repeated entities.\n⚠ 1 negative values were observed in likely measure amount.\n\nAGGREGATION GUIDANCE\n- account_id: Aggregations: COUNT DISTINCT | Inappropriate aggregations: SUM · MEAN\n- transaction_id: Aggregations: COUNT DISTINCT | Inappropriate aggregations: SUM · MEAN\n- amount: Aggregations: SUM · MEAN (SUM only for additive quantities / MEAN for roughly symmetric values)\n\nDATASET DETAILS\nConfidence percentages are heuristic scores, not probabilities.\n\nMETRICS\n- account_count (86% confidence): COUNT(DISTINCT account_id)\n- transaction_count (86% confidence): COUNT(DISTINCT transaction_id)\n- total_amount (85% confidence): SUM(amount)\n- amount_per_account (86% confidence): SUM(amount) / NULLIF(COUNT(DISTINCT account_id), 0)\n- amount_per_transaction (86% confidence): SUM(amount) / NULLIF(COUNT(DISTINCT transaction_id), 0)\n- transactions_per_account (85% confidence): 1.0 * COUNT(DISTINCT transaction_id) / NULLIF(COUNT(DISTINCT account_id), 0)\n\nRELATIONSHIPS\n- account_id groups observations (one-to-many; about 2.0 related observations per group; maps observations to transaction_id; 100% evidence strength; 83% confidence)\n- amount is a quantitative measure at the observed record grain (numeric column observed across 4 non-missing rows; 92% confidence)\n- transaction_id appears to uniquely identify observations (4/4 values distinct; 100% uniqueness evidence; 92% confidence)\n\nCARDINALITY\n- account_id: 2 unique / 4 rows (50% distinct values / non-missing rows); 4 non-missing; 0 missing (0%); average 2.00 records/value (min 2, max 2)\n- amount: 4 unique / 4 rows (100% distinct values / non-missing rows); 4 non-missing; 0 missing (0%); average 1.00 records/value (min 1, max 1)\n[Context truncated.]"
+    },
+    {
+      "id": "customers",
+      "title": "Customer data",
+      "problem": "How much customer data would a regional breakdown omit?",
+      "interpretation": "Region is missing in one of four rows. A grouping that drops missing regions would represent only three customers.",
+      "limitation": "The missingness warning measures coverage. The reason a customer lacks a region requires source-system knowledge.",
+      "columns": [
+        "customer_id",
+        "region",
+        "active"
+      ],
+      "rows": [
+        [
+          301,
+          "North",
+          true
+        ],
+        [
+          302,
+          "West",
+          true
+        ],
+        [
+          303,
+          "North",
+          false
+        ],
+        [
+          304,
+          null,
+          true
+        ]
+      ],
+      "code": "import pandas as pd\nfrom oribi import inspect\n\ndf = pd.DataFrame({\n    \"customer_id\": [301, 302, 303, 304],\n    \"region\": [\"North\", \"West\", \"North\", None],\n    \"active\": [True, True, False, True],\n})\n\ncontext = inspect(df)\nprint(context.summary())",
+      "summary": "Dataset: 4 rows × 3 columns. Likely grain: customer_id (confidence 0.50). 1 analytical warning(s) detected. Key findings: [medium] region is missing 25.0% of its values.",
+      "markdown": "# Dataset context\n\n## Dataset summary\n\n- Rows: 4\n- Columns: 3\n- Duplicate rows: 0\n\n## Grain\n\n**customer_id** · candidate observation grain · confidence 50%\n\n<details>\n<summary>Grain inference evidence</summary>\n\n- 4 distinct values across 4 rows\n\n</details>\n\n## Column roles\n\n- **active**: boolean/flag (90% confidence)\n- **customer_id**: identifier candidate (78% confidence)\n- **region**: categorical dimension (62% confidence)\n\n## Relationships\n\n- **active** groups observations (100.0% of observed customer_id values map to one active value; 4 entity values occur across 2 groups; 100% evidence strength; 83% confidence).\n- **customer_id** appears to identify observations (4 distinct values across 4 rows; 100% evidence strength; 92% confidence).\n- **region** groups observations (2 observed values reused across 3 rows; 33% evidence strength; 54% confidence).\n- **active → customer_id: one_to_many** (100.0% of observed customer_id values map to one active value; 4 entity values occur across 2 groups · 100.0% coverage · 83% confidence · average 2.00 customer_id values per active)\n\n## Analytical metrics\n\n- **Customer count** (customer_count · entity_count · 86% confidence): COUNT(DISTINCT customer_id)\n  - Rationale: Counts distinct customer_id entities across observed rows.\n  - Basis: customer_id has an identifier role with 4 distinct values\n\n## Columns\n\n### customer_id\n\n**int64** (numeric) · **identifier** (confidence 0.78)\n\n- Missing: 0.0% (0)\n- Unique: 4\n- Cardinality: 4 unique across 4 observed values (100.0% uniqueness); 1.00 records/value (min 1, max 1); 0 missing (0.0%)\n- Recommended aggregations: COUNT DISTINCT\n- Inappropriate aggregations: SUM, MEAN\n\n<details>\n<summary>Inference evidence</summary>\n\n- Column name strongly suggests an identifier\n- Observed 4 distinct non-missing values\n- 4 distinct non-null values across 4 rows\n- Column has a numeric dtype\n\n</details>\n\n### region\n\n**str** (text) · **dimension** (confidence 0.62)\n\n- Missing: 25.0% (1)\n- Unique: 2\n- Cardinality: 2 unique across 3 observed values (66.7% uniqueness); 1.50 records/value (min 1, max 2); 1 missing (25.0%)\n- Recommended aggregations: GROUP BY\n- Warning [medium]: High missingness (see Analytical warnings)\n\n<details>\n<summary>Inference evidence</summary>\n\n- Text values are reusable across rows\n\n</details>\n\n### active\n\n**bool** (boolean) · **boolean** (confidence 0.90)\n\n- Missing: 0.0% (0)\n- Unique: 2\n- Cardinality: 2 unique across 4 observed values (50.0% uniqueness); 2.00 records/value (min 1, max 3); 0 missing (0.0%)\n- Recommended aggregations: None\n\n<details>\n<summary>Inference evidence</summary>\n\n- Column has a boolean dtype\n\n</details>\n\n\n## Analytical warnings\n\n- **High missingness** (medium): region is missing 25.0% of its values.\n  - Basis: 1 of values are missing\n  - Implication: Analyses using this column may exclude many rows.\n  - Suggested: Check whether missing values have a meaningful interpretation.",
+      "json": {
+        "candidate_keys": [
+          {
+            "columns": [
+              "customer_id"
+            ],
+            "confidence": 0.5,
+            "duplicate_count": 0,
+            "evidence": [
+              {
+                "code": "single_column_uniqueness",
+                "details": {
+                  "distinct_count": 4,
+                  "duplicate_count": 0,
+                  "missing_count": 0,
+                  "row_count": 4,
+                  "verified_unique": true
+                },
+                "statement": "4 distinct values across 4 rows"
+              }
+            ],
+            "kind": "single",
+            "missing_count": 0,
+            "uniqueness_rate": 1.0,
+            "verified_unique": true
+          },
+          {
+            "columns": [
+              "active",
+              "region"
+            ],
+            "confidence": 0.5,
+            "duplicate_count": 0,
+            "evidence": [
+              {
+                "code": "composite_uniqueness",
+                "details": {
+                  "distinct_pairs": 4,
+                  "duplicate_count": 0,
+                  "missing_count": 1,
+                  "row_count": 4,
+                  "uniqueness_rate": 1.0,
+                  "verified_unique": false
+                },
+                "statement": "4 distinct pairs across 4 rows"
+              }
+            ],
+            "kind": "composite",
+            "missing_count": 1,
+            "uniqueness_rate": 1.0,
+            "verified_unique": false
+          }
+        ],
+        "columns": [
+          {
+            "cardinality": {
+              "average_records_per_value": 1.0,
+              "constancy": null,
+              "maximum_records_per_value": 1,
+              "minimum_records_per_value": 1,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "observed_count": 4,
+              "row_count": 4,
+              "unique_count": 4,
+              "uniqueness_ratio": 1.0
+            },
+            "categories": null,
+            "dtype": "int64",
+            "logical_type": "numeric",
+            "name": "customer_id",
+            "recommendations": [
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 4,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 4 distinct non-missing values"
+                  },
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  }
+                ],
+                "operation": "COUNT DISTINCT",
+                "rationale": "Distinct counting is recommended for counting unique entities rather than summing or averaging identifier values."
+              },
+              {
+                "disposition": "not_applicable",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 4,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 4 distinct non-missing values"
+                  },
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  }
+                ],
+                "operation": "SUM",
+                "rationale": "Summing identifier values is inappropriate because identifiers represent entity labels rather than additive quantities."
+              },
+              {
+                "disposition": "not_applicable",
+                "evidence": [
+                  {
+                    "code": "name_identifier_hint",
+                    "details": {},
+                    "statement": "Column name strongly suggests an identifier"
+                  },
+                  {
+                    "code": "identifier_value_variation",
+                    "details": {
+                      "distinct_count": 4,
+                      "row_count": 4
+                    },
+                    "statement": "Observed 4 distinct non-missing values"
+                  },
+                  {
+                    "code": "mostly_unique",
+                    "details": {
+                      "distinct_count": 4,
+                      "distinct_rate": 1.0,
+                      "row_count": 4
+                    },
+                    "statement": "4 distinct non-null values across 4 rows"
+                  },
+                  {
+                    "code": "numeric_type",
+                    "details": {},
+                    "statement": "Column has a numeric dtype"
+                  }
+                ],
+                "operation": "MEAN",
+                "rationale": "Averaging identifier values is inappropriate because identifiers represent entity labels rather than measurable quantities."
+              }
+            ],
+            "relationships": [
+              {
+                "confidence": 0.92,
+                "confidence_components": {
+                  "coverage": 1.0,
+                  "coverage_contribution": 0.2,
+                  "coverage_weight": 0.2,
+                  "generalization": 0.7749999999999999,
+                  "generalization_contribution": 0.155,
+                  "generalization_weight": 0.2,
+                  "semantic_support": 0.78,
+                  "semantic_support_contribution": 0.11699999999999999,
+                  "semantic_support_weight": 0.15,
+                  "uniqueness": 1.0,
+                  "uniqueness_contribution": 0.45,
+                  "uniqueness_weight": 0.45
+                },
+                "evidence": [
+                  {
+                    "code": "single_column_uniqueness",
+                    "details": {
+                      "distinct_count": 4,
+                      "duplicate_count": 0,
+                      "missing_count": 0,
+                      "row_count": 4,
+                      "verified_unique": true
+                    },
+                    "statement": "4 distinct values across 4 rows"
+                  }
+                ],
+                "evidence_strength": 1.0,
+                "kind": "identifies_observations",
+                "related_columns": [],
+                "semantic_confidence": 0.92
+              }
+            ],
+            "semantic": {
+              "confidence": 0.78,
+              "evidence": [
+                {
+                  "code": "name_identifier_hint",
+                  "details": {},
+                  "statement": "Column name strongly suggests an identifier"
+                },
+                {
+                  "code": "identifier_value_variation",
+                  "details": {
+                    "distinct_count": 4,
+                    "row_count": 4
+                  },
+                  "statement": "Observed 4 distinct non-missing values"
+                },
+                {
+                  "code": "mostly_unique",
+                  "details": {
+                    "distinct_count": 4,
+                    "distinct_rate": 1.0,
+                    "row_count": 4
+                  },
+                  "statement": "4 distinct non-null values across 4 rows"
+                },
+                {
+                  "code": "numeric_type",
+                  "details": {},
+                  "statement": "Column has a numeric dtype"
+                }
+              ],
+              "role": "identifier"
+            },
+            "statistics": {
+              "date_range": null,
+              "distinct_count": 4,
+              "distinct_rate": 1.0,
+              "maximum": null,
+              "mean": 302.5,
+              "median": 302.5,
+              "minimum": null,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "negative_count": 0,
+              "quantiles": {
+                "0.25": 301.75,
+                "0.5": 302.5,
+                "0.75": 303.25
+              },
+              "skewness": 0.0,
+              "standard_deviation": 1.2909944487358056,
+              "top_frequencies": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "top_values": [],
+              "zero_count": 0
+            },
+            "warnings": []
+          },
+          {
+            "cardinality": {
+              "average_records_per_value": 1.5,
+              "constancy": null,
+              "maximum_records_per_value": 2,
+              "minimum_records_per_value": 1,
+              "missing_count": 1,
+              "missing_rate": 0.25,
+              "observed_count": 3,
+              "row_count": 4,
+              "unique_count": 2,
+              "uniqueness_ratio": 0.6666666666666666
+            },
+            "categories": {
+              "is_complete": true,
+              "values": []
+            },
+            "dtype": "str",
+            "logical_type": "text",
+            "name": "region",
+            "recommendations": [
+              {
+                "disposition": "recommended",
+                "evidence": [
+                  {
+                    "code": "text_dimension",
+                    "details": {},
+                    "statement": "Text values are reusable across rows"
+                  }
+                ],
+                "operation": "GROUP BY",
+                "rationale": "Grouping by this dimension is useful for segmenting aggregations across categories, and counting distinct values is useful for assessing category cardinality."
+              }
+            ],
+            "relationships": [
+              {
+                "confidence": 0.54,
+                "confidence_components": {
+                  "coverage": 0.75,
+                  "coverage_contribution": 0.15000000000000002,
+                  "coverage_weight": 0.2,
+                  "generalization": 0.7599999999999999,
+                  "generalization_contribution": 0.11399999999999998,
+                  "generalization_weight": 0.15,
+                  "group_shape": 0.75,
+                  "group_shape_contribution": 0.11249999999999999,
+                  "group_shape_weight": 0.15,
+                  "reuse": 0.33333333333333337,
+                  "reuse_contribution": 0.16666666666666669,
+                  "reuse_weight": 0.5
+                },
+                "evidence": [
+                  {
+                    "code": "reusable_values_across_observations",
+                    "details": {
+                      "observed_count": 3,
+                      "unique_count": 2,
+                      "uniqueness_ratio": 0.6666666666666666
+                    },
+                    "statement": "2 observed values reused across 3 rows"
+                  }
+                ],
+                "evidence_strength": 0.33333333333333337,
+                "kind": "groups_observations",
+                "related_columns": [],
+                "semantic_confidence": 0.54
+              }
+            ],
+            "semantic": {
+              "confidence": 0.62,
+              "evidence": [
+                {
+                  "code": "text_dimension",
+                  "details": {},
+                  "statement": "Text values are reusable across rows"
+                }
+              ],
+              "role": "dimension"
+            },
+            "statistics": {
+              "date_range": null,
+              "distinct_count": 2,
+              "distinct_rate": 0.5,
+              "maximum": null,
+              "mean": null,
+              "median": null,
+              "minimum": null,
+              "missing_count": 1,
+              "missing_rate": 0.25,
+              "negative_count": null,
+              "quantiles": {},
+              "skewness": null,
+              "standard_deviation": null,
+              "top_frequencies": [
+                2,
+                1
+              ],
+              "top_values": [],
+              "zero_count": null
+            },
+            "warnings": [
+              {
+                "code": "high_missingness",
+                "evidence": [
+                  {
+                    "code": "missing_rate",
+                    "details": {
+                      "missing_count": 1,
+                      "missing_rate": 0.25
+                    },
+                    "statement": "1 of values are missing"
+                  }
+                ],
+                "implication": "Analyses using this column may exclude many rows.",
+                "message": "region is missing 25.0% of its values.",
+                "recommendation": "Check whether missing values have a meaningful interpretation.",
+                "severity": "medium",
+                "title": "High missingness"
+              }
+            ]
+          },
+          {
+            "cardinality": {
+              "average_records_per_value": 2.0,
+              "constancy": null,
+              "maximum_records_per_value": 3,
+              "minimum_records_per_value": 1,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "observed_count": 4,
+              "row_count": 4,
+              "unique_count": 2,
+              "uniqueness_ratio": 0.5
+            },
+            "categories": null,
+            "dtype": "bool",
+            "logical_type": "boolean",
+            "name": "active",
+            "recommendations": [],
+            "relationships": [
+              {
+                "confidence": 0.83,
+                "confidence_components": {},
+                "evidence": [
+                  {
+                    "code": "entity_group_mapping",
+                    "details": {
+                      "average_entities_per_group": 2.0,
+                      "coverage": 1.0,
+                      "entity_distinct": 4,
+                      "group_distinct": 2,
+                      "maximum_entities_per_group": 3,
+                      "minimum_entities_per_group": 1,
+                      "missing_pair_count": 0,
+                      "paired_row_count": 4
+                    },
+                    "statement": "100.0% of observed customer_id values map to one active value; 4 entity values occur across 2 groups"
+                  }
+                ],
+                "evidence_strength": 1.0,
+                "kind": "groups_observations",
+                "related_columns": [
+                  "customer_id"
+                ],
+                "semantic_confidence": 0.83
+              }
+            ],
+            "semantic": {
+              "confidence": 0.9,
+              "evidence": [
+                {
+                  "code": "boolean_dtype",
+                  "details": {},
+                  "statement": "Column has a boolean dtype"
+                }
+              ],
+              "role": "boolean"
+            },
+            "statistics": {
+              "date_range": null,
+              "distinct_count": 2,
+              "distinct_rate": 0.5,
+              "maximum": null,
+              "mean": null,
+              "median": null,
+              "minimum": null,
+              "missing_count": 0,
+              "missing_rate": 0.0,
+              "negative_count": null,
+              "quantiles": {},
+              "skewness": null,
+              "standard_deviation": null,
+              "top_frequencies": [
+                3,
+                1
+              ],
+              "top_values": [],
+              "zero_count": null
+            },
+            "warnings": []
+          }
+        ],
+        "grain": {
+          "columns": [
+            "customer_id"
+          ],
+          "confidence": 0.5,
+          "evidence": [
+            {
+              "code": "single_column_uniqueness",
+              "details": {
+                "distinct_count": 4,
+                "duplicate_count": 0,
+                "missing_count": 0,
+                "row_count": 4,
+                "verified_unique": true
+              },
+              "statement": "4 distinct values across 4 rows"
+            }
+          ],
+          "label": "customer_id",
+          "status": "estimated"
+        },
+        "metrics": [
+          {
+            "caveats": [],
+            "columns": [
+              "customer_id"
+            ],
+            "confidence": 0.86,
+            "evidence": [
+              {
+                "code": "identifier_entity_role",
+                "details": {
+                  "distinct_count": 4,
+                  "observed_count": 4,
+                  "semantic_confidence": 0.78
+                },
+                "statement": "customer_id has an identifier role with 4 distinct values"
+              },
+              {
+                "code": "entity_at_observation_grain",
+                "details": {
+                  "grain_confidence": 0.5
+                },
+                "statement": "customer_id contributes to the estimated observation grain"
+              }
+            ],
+            "kind": "entity_count",
+            "label": "Customer count",
+            "name": "customer_count",
+            "rationale": "Counts distinct customer_id entities across observed rows.",
+            "sql": "COUNT(DISTINCT customer_id)"
+          }
+        ],
+        "profile": {
+          "column_count": 3,
+          "duplicate_row_count": 0,
+          "duplicate_row_rate": 0.0,
+          "exact_row_limit_exceeded": false,
+          "index": null,
+          "row_count": 4
+        },
+        "relationships": [
+          {
+            "affected_groups": 0,
+            "confidence": 0.83,
+            "confidence_components": {
+              "generalization": 0.7749999999999999,
+              "generalization_contribution": 0.155,
+              "generalization_weight": 0.2,
+              "group_reuse": 0.5,
+              "group_reuse_contribution": 0.125,
+              "group_reuse_weight": 0.25,
+              "mapping_coverage": 1.0,
+              "mapping_coverage_contribution": 0.55,
+              "mapping_coverage_weight": 0.55
+            },
+            "coverage": 1.0,
+            "evidence": [
+              {
+                "code": "entity_group_mapping",
+                "details": {
+                  "average_entities_per_group": 2.0,
+                  "coverage": 1.0,
+                  "entity_distinct": 4,
+                  "group_distinct": 2,
+                  "maximum_entities_per_group": 3,
+                  "minimum_entities_per_group": 1,
+                  "missing_pair_count": 0,
+                  "paired_row_count": 4
+                },
+                "statement": "100.0% of observed customer_id values map to one active value; 4 entity values occur across 2 groups"
+              }
+            ],
+            "kind": "one_to_many",
+            "mapping_cardinality": "one_to_many",
+            "missing_pair_count": 0,
+            "paired_row_count": 4,
+            "semantic_confidence": 0.83,
+            "source_column": "active",
+            "target_column": "customer_id",
+            "violation_count": 0
+          }
+        ],
+        "schema_version": "2",
+        "warnings": [
+          {
+            "code": "high_missingness",
+            "evidence": [
+              {
+                "code": "missing_rate",
+                "details": {
+                  "missing_count": 1,
+                  "missing_rate": 0.25
+                },
+                "statement": "1 of values are missing"
+              }
+            ],
+            "implication": "Analyses using this column may exclude many rows.",
+            "message": "region is missing 25.0% of its values.",
+            "recommendation": "Check whether missing values have a meaningful interpretation.",
+            "severity": "medium",
+            "title": "High missingness"
+          }
+        ]
+      },
+      "ai": "DATASET\n4 rows × 3 columns\nConfidence percentages are heuristic scores, not probabilities.\n\nGRAIN\ncustomer_id · candidate observation grain · 50% confidence\n\nCOLUMN ROLES\n- active: boolean/flag (90% confidence)\n- customer_id: identifier candidate (78% confidence)\n- region: categorical dimension (62% confidence)\n\nWARNINGS\n⚠ region · 25% missing · 1 of values are missing\n\nRELATIONSHIPS\n- active groups observations (one-to-many; about 2.0 related observations per group; maps observations to customer_id; 100% evidence strength; 83% confidence)\n- customer_id appears to uniquely identify observations (4/4 values distinct; 100% uniqueness evidence; 92% confidence)\n- region groups observations (2 unique values across 3 non-missing observations; average 1.50 observations/value; 33% evidence strength; 54% confidence)\n\nCARDINALITY\n- active: 2 unique / 4 rows (50% distinct values / non-missing rows); 4 non-missing; 0 missing (0%); average 2.00 records/value (min 1, max 3)\n- customer_id: 4 unique / 4 rows (100% distinct values / non-missing rows); 4 non-missing; 0 missing (0%); average 1.00 records/value (min 1, max 1)\n- region: 2 unique / 4 rows (67% distinct values / non-missing rows); 3 non-missing; 1 missing (25%); average 1.50 records/value (min 1, max 2)\n\nMETRICS\n- customer_count (86% confidence): COUNT(DISTINCT customer_id) · Counts distinct customer_id entities across observed rows.\n\nCOLUMNS\n\nactive\nbool · boolean · 90% confidence\nMissing 0% · Unique 2\nAggregations: —\n\ncustomer_id\nint64 · identifier · 78% confidence\nMissing 0% · Unique 4\nAggregations: COUNT DISTINCT\nAggregation basis: Column name strongly suggests an identifier · Observed 4 distinct non-missing values\nInappropriate aggregations: SUM · MEAN\n\nregion\nstr · dimension · 62% confidence\nMissing 25% · Unique 2\nAggregations: GROUP BY\nAggregation basis: Text values are reusable across rows"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+---
+import '../styles/global.css';
+interface Props { title: string; description?: string; }
+const {title, description = 'Oribi generates evidence-backed analytical context from pandas DataFrames.'} = Astro.props;
+const nav = [['Overview','/'],['Documentation','/docs/'],['Examples','/examples/'],['Community','/community/'],['Changelog','/changelog/']];
+const repo = 'https://github.com/samhoon000/Oribi';
+const footer = { Project:[['Overview','/'],['GitHub',repo],['PyPI','https://pypi.org/project/oribi/'],['Releases',repo+'/releases']], Learn:[['Getting started','/docs/quickstart/'],['Documentation','/docs/'],['Examples','/examples/'],['API reference','/docs/api-reference/']], Community:[['Contributing',repo+'/blob/main/CONTRIBUTING.md'],['Issues',repo+'/issues'],['Good first issues',repo+'/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22'],['Sponsors','https://github.com/sponsors/samhoon000'],['Discussions',repo+'/discussions']] };
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
+---
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>{title}</title><meta name="description" content={description}/><link rel="icon" href="/assets/favicon.svg"/><link rel="canonical" href={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:type" content="website"/><meta property="og:image" content={Astro.site?new URL('/assets/social.png',Astro.site):'/assets/social.png'}/><meta name="twitter:card" content="summary_large_image"/></head><body>
+<a class="skip" href="#content">Skip to content</a><header class="mast"><div class="shell nav-shell"><a href="/" class="brand"><img src="/assets/oribi-light.svg" alt="Oribi" width="99" height="37"/></a><button class="menu" aria-expanded="false" aria-controls="nav">Menu</button><nav id="nav" aria-label="Main navigation">{nav.map(([name,url])=><a href={url} aria-current={(url==='/'?Astro.url.pathname==='/':Astro.url.pathname.startsWith(url))?'page':undefined}>{name}</a>)}<a class="gh-nav" href={repo}><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 .8a11.4 11.4 0 0 0-3.6 22.2c.57.1.78-.25.78-.55v-2.1c-3.18.68-3.85-1.35-3.85-1.35-.52-1.32-1.28-1.67-1.28-1.67-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.18 1.77 1.18 1.03 1.77 2.7 1.25 3.36.95.1-.75.4-1.25.73-1.54-2.54-.29-5.2-1.27-5.2-5.65 0-1.25.44-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.3 3.14 1.17a10.9 10.9 0 0 1 5.72 0c2.18-1.47 3.13-1.17 3.13-1.17.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.4-2.67 5.36-5.22 5.65.42.36.78 1.05.78 2.12v3.1c0 .3.21.65.79.55A11.4 11.4 0 0 0 12 .8Z"/></svg> GitHub</a></nav></div></header>
+<main id="content"><slot/></main><footer class="foot"><div class="shell footgrid"><div><a href="/"><img src="/assets/oribi-light.svg" width="100" alt="Oribi"/></a><p>© Oribi contributors<br/><a href={repo+'/blob/main/LICENSE'}>MIT License</a></p></div>{Object.entries(footer).map(([group,items])=><div><strong>{group}</strong>{items.map(([name,url])=><a href={url}>{name}</a>)}</div>)}</div></footer>
+<script>
+const menu = document.querySelector<HTMLButtonElement>('.menu')!;
+menu.addEventListener('click',()=>menu.setAttribute('aria-expanded',String(menu.getAttribute('aria-expanded')!=='true')));
+document.addEventListener('click',async e=>{
+ const btn=(e.target as Element).closest<HTMLButtonElement>('[data-clipboard]');
+ if(!btn)return;
+ const value=btn.dataset.clipboard || btn.parentElement?.querySelector('code')?.textContent || '';
+ try {await navigator.clipboard.writeText(value);btn.dataset.copied='yes';btn.setAttribute('aria-label','Copied');window.setTimeout(()=>{delete btn.dataset.copied;btn.setAttribute('aria-label','Copy code')},1800);} catch {btn.setAttribute('aria-label','Select code to copy');}
+});
+</script></body></html>
